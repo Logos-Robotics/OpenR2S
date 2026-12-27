@@ -1,0 +1,2358 @@
+{
+  "schema": "r2s/1",
+  "catalog_version": 3,
+  "job": "PYTHONPATH=toolbox/src:toolbox/tools python -m rigid_toolbox JOB.json",
+  "arrays": "JSON list, or {\"npy\":\"path\"} relative to the operation source JSON or absolute. NPY arrays are numeric, with no pickle.",
+  "outputs": "dest is a new path. Fragment dirs contain result.json, lock.json and any listed file artifacts. The CLI prints a JSON receipt, including the anchor when applicable. A successful invocation may still report a rejected physical candidate in result.status.",
+  "groups": {
+    "observations": "Observation processing",
+    "geometry": "Geometry and segmentation",
+    "physical_parameters": "Physical parameters",
+    "assets": "Asset assembly",
+    "dynamics": "Dynamics and prediction",
+    "evaluation": "Evaluation"
+  },
+  "operations": {
+    "backproject_depth": {
+      "group": "geometry",
+      "description": "Back-project calibrated optical-axis depth into a metric point cloud",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "depth": "H x W optical-axis depth",
+          "fx": "positive focal length x in px",
+          "fy": "positive focal length y in px",
+          "cx": "principal point x in px",
+          "cy": "principal point y in px",
+          "to_m": "meters per input depth unit"
+        },
+        "optional": {
+          "mask": "binary H x W",
+          "max_depth_m": "maximum accepted depth, default 100",
+          "stride": "sample every N pixels in both axes, default 1",
+          "world_from_camera": "4 x 4 proper rigid transform with translation in m"
+        }
+      },
+      "outputs": [
+        "points_m.npy",
+        "pixels_uv.npy"
+      ],
+      "units": "m, px",
+      "preconditions": "Rectified pinhole depth; skips invalid and out-of-range pixels; no feature matching or pose estimation",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "cloud_distance": {
+      "group": "geometry",
+      "description": "Measure bidirectional nearest-neighbor geometry disagreement",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "reference_m": "N x 3 reference points",
+          "estimate_m": "M x 3 estimated points"
+        },
+        "optional": {
+          "threshold_m": "enables threshold precision, recall, F1"
+        }
+      },
+      "outputs": [
+        "chamfer_mean_m",
+        "reference_to_estimate",
+        "estimate_to_reference",
+        "conditional f1, precision and recall"
+      ],
+      "units": "m, unitless F1",
+      "preconditions": "Both point clouds already calibrated and expressed in one frame; computes un-squared Euclidean distances and performs no registration",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "mask_suppress": {
+      "group": "geometry",
+      "description": "Remove duplicate instance masks with confidence-based IoU suppression",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "masks": "N x H x W binary masks",
+          "scores": "N scores in [0,1]"
+        },
+        "optional": {
+          "iou_threshold": "suppress when IoU exceeds threshold, default 0.7",
+          "min_score": "minimum score, default 0.1"
+        }
+      },
+      "outputs": [
+        "masks_kept.npy",
+        "indices",
+        "dropped"
+      ],
+      "units": "binary, unitless",
+      "preconditions": "Masks share one pixel grid, with N from 1 to 128; no mask generation or containment-specific rule",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "property_knn": {
+      "group": "physical_parameters",
+      "description": "Transfer measured or assumed per-point quantities within a bounded neighborhood",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "source_m": "N x 3 source points",
+          "source_values": "N x C numeric values",
+          "query_m": "M x 3 target points",
+          "channels": "C unique quantity names with units",
+          "max_radius_m": "cutoff on the kth neighbor"
+        },
+        "optional": {
+          "k": "number of neighbors averaged, default 1"
+        }
+      },
+      "outputs": [
+        "values.npy",
+        "valid.npy",
+        "neighbor_radius_m.npy"
+      ],
+      "units": "m and the provided channel units",
+      "preconditions": "One frame and scale for both sets; channels must be numeric; unsupported targets remain NaN; no material classifier",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "mass_integrate": {
+      "group": "physical_parameters",
+      "description": "Integrate the mass, center of mass and inertia of disjoint cuboid cells",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "centers_m": "N x 3 cell centers",
+          "sizes_m": "N x 3 side lengths",
+          "density_kg_m3": "N densities",
+          "disjoint_cells": "must be true",
+          "evidence": "occupancy and density provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "mass_kg",
+        "center_of_mass_m",
+        "inertia_about_com_kg_m2",
+        "cell_volume_m3"
+      ],
+      "units": "m, kg, kg/m^3, kg m^2",
+      "preconditions": "Uniform density within each axis-aligned cell; caller verifies disjoint volume and evidence; outputs a candidate",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "free_slide_friction": {
+      "group": "physical_parameters",
+      "description": "Estimate kinetic sliding friction from post-release position",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "N strictly increasing timestamps",
+          "xy_m": "N x 2 world-plane positions",
+          "unforced_level_translation": "must be true",
+          "evidence": "how the unforced sliding interval was identified"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "status",
+        "friction",
+        "deceleration_m_s2",
+        "rmse_m",
+        "issues"
+      ],
+      "units": "s, m, m/s^2, unitless friction",
+      "preconditions": "Uses a free, level, near-linear sliding interval before stopping; no mass, static friction or active force inference",
+      "provenance": {
+        "method": "local robust constant-acceleration fit"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "identify_slide": {
+      "group": "physical_parameters",
+      "description": "Fit effective mass and drag for slide or inertia and drag for fixed-axis yaw",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "axis": "slide or yaw",
+          "calibrated_si": "must be true",
+          "train": "mapping of trial IDs to dt_s, velocity (N+1) and effort (N)"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "si.json",
+        "fit",
+        "anchor"
+      ],
+      "units": "s, m/s, N, rad/s, N m, kg or kg m^2",
+      "preconditions": "Use multiple distinct calibrated effort trials with appropriate model assumptions; candidate only",
+      "provenance": {
+        "method": "existing V2 inverse solver"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "align_times": {
+      "group": "observations",
+      "description": "Map timestamped linear streams to one explicit time grid",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "target_s": "N strictly increasing timestamps",
+          "streams": "named mapping of {time_s, values, offset_s}, with target-clock time = time_s + offset_s",
+          "max_gap_s": "maximum time gap for interpolation"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "time_s.npy",
+        "stream_<i>.npy",
+        "valid_<i>.npy",
+        "streams"
+      ],
+      "units": "s, values preserve given units",
+      "preconditions": "No synchronization-offset estimation, extrapolation, long-gap interpolation or pose interpolation",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "signal_peaks": {
+      "group": "observations",
+      "description": "Find peaks in a detrended Hann periodogram",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "N uniformly spaced timestamps",
+          "signal": "N scalar samples",
+          "signal_unit": "input signal unit"
+        },
+        "optional": {
+          "band_hz": "[min, max], default [0, Nyquist]",
+          "min_prominence_ratio": "relative to band peak power, default 0.08",
+          "max_peaks": "at most this many peaks, default 8"
+        }
+      },
+      "outputs": [
+        "frequency_hz.npy",
+        "power_density.npy",
+        "peaks",
+        "resolution_hz"
+      ],
+      "units": "s, Hz, signal_unit^2/Hz",
+      "preconditions": "At least 32 uniformly sampled scalar values; no material or stiffness estimate",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "spring_forces": {
+      "group": "dynamics",
+      "description": "Compute instantaneous Kelvin-Voigt forces and energy for an edge network",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "points_m": "N x 3 positions",
+          "velocities_m_s": "N x 3 velocities",
+          "edges": "E x 2 unique undirected node-index pairs",
+          "rest_m": "E rest lengths",
+          "stiffness_n_m": "E spring coefficients",
+          "damping_n_s_m": "E axial damping coefficients"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "force_on_nodes_n.npy",
+        "edge_tension_n.npy",
+        "elastic_energy_j",
+        "dissipated_power_w"
+      ],
+      "units": "m, m/s, N, N/m, N s/m, J, W",
+      "preconditions": "No coincident endpoints; no integration, external loads, contact or coefficient learning",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "collision_diagnostic": {
+      "group": "dynamics",
+      "description": "Check restitution, implied mass ratio and optional momentum for a head-on collision",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "before_m_s": "two signed velocities, left body then right",
+          "after_m_s": "same order after collision",
+          "isolated_1d_pair": "must be true",
+          "evidence": "collision interval and measurement provenance"
+        },
+        "optional": {
+          "masses_kg": "two known positive masses, for momentum and energy diagnostics"
+        }
+      },
+      "outputs": [
+        "status",
+        "restitution",
+        "mass_ratio_0_over_1",
+        "conditional momentum_change_kg_m_s and kinetic_energy_change_j"
+      ],
+      "units": "m/s, kg, kg m/s, J",
+      "preconditions": "Requires isolated head-on interaction with known pre/post velocities; caller assesses residuals against measurement error; no collision detection",
+      "provenance": {
+        "method": "local implementation of standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "assemble_box_spec": {
+      "group": "assets",
+      "description": "Combine two sealed candidates into a reusable box input specification",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "mass_result": "mass_integrate output directory",
+          "mass_anchor": "its SHA256 freeze anchor",
+          "friction_result": "free_slide_friction output directory",
+          "friction_anchor": "its SHA256 freeze anchor",
+          "object_id": "caller-supplied rigid box identity",
+          "surface_id": "caller-supplied table surface identity"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "box_spec.json",
+        "spec_file"
+      ],
+      "units": "kg, unitless friction",
+      "preconditions": "Caller confirms same object and relevant contact surface; accepts only candidate mass/friction within box_build limits; does not transfer inferred center of mass or inertia",
+      "provenance": {
+        "method": "V2 adapter"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "box_build": {
+      "group": "assets",
+      "description": "Build geometry, appearance and a MuJoCo asset for one marked metric cuboid",
+      "args": [
+        "views",
+        "spec",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "views": "directory with views.json array and images; each entry has trial_id, phase, metric, image, ids, P, xy",
+          "spec": "JSON file with object_id, surface_id, mass_kg, friction, source (mass_kg and friction each with kind and evidence)"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "scene.xml",
+        "asset.json",
+        "visual/appearance.glb",
+        "anchor"
+      ],
+      "units": "m, kg, px",
+      "preconditions": "Labelled corners and metric pre-contact R views; rigid centered box proxy only",
+      "provenance": {
+        "method": "existing V2 asset builder"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "box_rollout": {
+      "group": "dynamics",
+      "description": "Simulate a new specified planar force sequence on a sealed box",
+      "args": [
+        "asset",
+        "asset_anchor",
+        "control",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "asset": "box_build output directory",
+          "asset_anchor": "its SHA256 freeze anchor",
+          "control": "JSON with initial_xy_m, initial_yaw_rad, segments (duration_s, force_xy_n, point_body_m)"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "trace.npy",
+        "trajectory.json",
+        "anchor"
+      ],
+      "units": "m, s, N, rad",
+      "preconditions": "1000 Hz MuJoCo; known force and application point; no robot dynamics or future observation in input",
+      "provenance": {
+        "method": "existing V2 MuJoCo rollout"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "box_score": {
+      "group": "evaluation",
+      "description": "Score a frozen planar forecast against supplied reference and a static baseline",
+      "args": [
+        "prediction",
+        "prediction_anchor",
+        "reference",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "prediction": "box_rollout output directory",
+          "prediction_anchor": "its SHA256 freeze anchor",
+          "reference": "JSON with uniform time_s from zero, xy_m, evidence; must fit inside the prediction interval"
+        },
+        "optional": {
+          "tilt_deg": "absolute tilt from vertical for each timestamp, for response classification"
+        }
+      },
+      "outputs": [
+        "dest score JSON",
+        "ade_m",
+        "fde_m",
+        "static_ade_m",
+        "static_fde_m",
+        "trend",
+        "acceptance",
+        "diagnostics_only"
+      ],
+      "units": "m, s",
+      "preconditions": "Reference is provided only after forecast; independence is a data-collection requirement",
+      "provenance": {
+        "method": "existing V2 scoring"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "transform_points": {
+      "group": "geometry",
+      "description": "Apply calibrated rigid frame transforms to points",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "points_m": "N x 3 world or local points",
+          "transforms": "ordered 4 x 4 target-from-source pose matrices"
+        },
+        "optional": {
+          "inverse": "invert the composed transform"
+        }
+      },
+      "outputs": [
+        "transform",
+        "points_m.npy"
+      ],
+      "units": "m",
+      "preconditions": "Supply proper rigid transforms in application order.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "triangulate_points": {
+      "group": "geometry",
+      "description": "Triangulate matched image points in metric world coordinates",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "projection": "V x 3 x 4 positive K[R|t] matrices",
+          "pixels_uv": "V x N x 2 rectified pixel correspondences",
+          "valid": "V x N visibility mask",
+          "max_error_px": "maximum per-view reprojection error"
+        },
+        "optional": {
+          "min_angle_deg": "minimum nonparallel ray angle"
+        }
+      },
+      "outputs": [
+        "points_m.npy",
+        "valid.npy",
+        "reprojection_rmse_px.npy"
+      ],
+      "units": "px, m, deg",
+      "preconditions": "Known metric camera poses, synchronized exposures and known correspondence indices; invalid points left NaN.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "register_points": {
+      "group": "geometry",
+      "description": "Fit a rigid or similarity transform from matched points",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "source_m": "N x 3 points",
+          "target_m": "N x 3 matched points"
+        },
+        "optional": {
+          "weights": "N nonnegative weights",
+          "fit_scale": "fit a shared scale if true"
+        }
+      },
+      "outputs": [
+        "scale",
+        "rotation",
+        "translation_m",
+        "registered_m.npy",
+        "residual_m.npy"
+      ],
+      "units": "m, dimensionless scale",
+      "preconditions": "Paired noncollinear correspondences. No matching or robust outlier rejection.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "fit_support_plane": {
+      "group": "geometry",
+      "description": "Fit an up-facing support plane with reproducible RANSAC",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "points_m": "N x 3 candidate points",
+          "up_direction": "3-vector",
+          "distance_threshold_m": "inlier cutoff"
+        },
+        "optional": {
+          "trials": "sample count",
+          "min_support_fraction": "minimum inlier fraction"
+        }
+      },
+      "outputs": [
+        "normal",
+        "offset_m",
+        "inlier.npy",
+        "signed_distance_m.npy"
+      ],
+      "units": "m",
+      "preconditions": "Input contains sufficient support-plane samples with normal within 60 degrees of up.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "track_video_points": {
+      "group": "observations",
+      "description": "Track caller-selected points through video with a forward/backward check",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "video": "local path relative to source or absolute",
+          "points_uv": "N x 2 initial-frame pixels",
+          "max_frames": "decoded-frame budget"
+        },
+        "optional": {
+          "fb_threshold_px": "max tracking consistency error",
+          "window_px": "odd optical-flow window"
+        }
+      },
+      "outputs": [
+        "pixels_uv.npy",
+        "valid.npy",
+        "time_s.npy"
+      ],
+      "units": "px, s",
+      "preconditions": "Local video and visible textured starting points. Nominal frame clock, no redetection or automatic hand/object segmentation.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "contact_intervals": {
+      "group": "observations",
+      "description": "Identify contact intervals from measured normal force",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "strictly increasing timestamps",
+          "force_n": "one normal force per sample",
+          "on_n": "onset threshold",
+          "off_n": "release threshold",
+          "max_gap_s": "break intervals across longer gaps"
+        },
+        "optional": {
+          "min_samples": "minimum consecutive samples"
+        }
+      },
+      "outputs": [
+        "intervals",
+        "contact.npy",
+        "observed.npy"
+      ],
+      "units": "N, s",
+      "preconditions": "Calibrated normal force. NaN samples and long gaps break support.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "score_curve": {
+      "group": "evaluation",
+      "description": "Score aligned held-out trajectories or force and deformation curves",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "shared timestamps",
+          "reference": "N x C reference values",
+          "prediction": "N x C predictions",
+          "channels": "C unique names with units"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "channels (valid count, coverage, RMSE, MAE, terminal error)"
+      ],
+      "units": "s and supplied channel units",
+      "preconditions": "Common frame, clock and units. No interpolation; NaNs excluded and counted as gaps.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "hinge_axis_fit": {
+      "group": "physical_parameters",
+      "description": "Estimate a fixed revolute axis from metric rigid-body poses",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "world_from_body": "ordered proper 4 x 4 poses",
+          "evidence": "pose provenance"
+        },
+        "optional": {
+          "min_sweep_deg": "minimum excitation"
+        }
+      },
+      "outputs": [
+        "axis_world",
+        "nearest_axis_point_to_world_origin_m",
+        "translation_residual_m.npy",
+        "rotation_residual_deg.npy"
+      ],
+      "units": "m, deg",
+      "preconditions": "Rigid poses of one moving link in a fixed frame, with at least two sufficiently rotated samples. Judge fit residuals.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "joint_resistance": {
+      "group": "dynamics",
+      "description": "Compute Coulomb plus viscous sliding joint torque and power",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "velocity_rad_s": "N velocities",
+          "coulomb_nm": "Coulomb torque coefficient",
+          "viscous_nm_s_rad": "viscous coefficient"
+        },
+        "optional": {
+          "deadband_rad_s": "mark static regime unknown"
+        }
+      },
+      "outputs": [
+        "resistive_torque_nm.npy",
+        "dissipated_power_w.npy",
+        "valid.npy"
+      ],
+      "units": "rad/s, N m, W",
+      "preconditions": "Known single-axis coefficients. Static behavior is not inferred.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "joint_dynamics_fit": {
+      "group": "physical_parameters",
+      "description": "Fit single-axis inertia, viscous and Coulomb joint friction with holdout scores",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "train": "{speed_rad_s, acceleration_rad_s2, net_actuator_torque_nm}",
+          "holdout": "independent record with identical fields",
+          "min_speed_rad_s": "reject static regime",
+          "evidence": "torque, kinematics and split provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "inertia_kg_m2",
+        "viscous_nm_s_rad",
+        "coulomb_nm",
+        "bias_nm",
+        "holdout_rmse_nm",
+        "holdout_constant_rmse_nm"
+      ],
+      "units": "rad/s, rad/s^2, N m, kg m^2",
+      "preconditions": "Known revolute axis. Calibrated, externally corrected torque, varying excitation and both directions in training.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "tilt_friction": {
+      "group": "physical_parameters",
+      "description": "Bracket static friction using a slow tilt and known first sliding angle",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "last_static_deg": "last stationary tilt",
+          "first_sliding_deg": "first sliding tilt",
+          "verified_slide_before_tip": "must be true",
+          "evidence": "observation and angle calibration"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "static_mu_interval"
+      ],
+      "units": "deg, dimensionless",
+      "preconditions": "Quasistatic onset on a level-referenced tilt fixture, with sliding before tipping and no other load.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "indentation_fit": {
+      "group": "physical_parameters",
+      "description": "Fit Hertz indentation stiffness from calibrated force and indentation",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "depth_m": "increasing indentation from contact zero",
+          "normal_force_n": "N nonnegative forces",
+          "indenter_radius_m": "known spherical radius",
+          "poisson_ratio": "known value",
+          "hertz_assumptions": "must be true",
+          "evidence": "calibration and contact provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "young_pa",
+        "force_rms_n",
+        "fitted_force_n.npy"
+      ],
+      "units": "m, N, Pa",
+      "preconditions": "Rigid spherical indenter, quasi-static elastic half-space and shallow penetration. Outputs a candidate or rejection.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "fit_ballistic_track": {
+      "group": "dynamics",
+      "description": "Fit a constant-gravity free-flight segment from known metric points",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "strictly increasing times",
+          "xyz_m": "N x 3 world locations",
+          "gravity_m_s2": "known world gravity vector",
+          "evidence": "trajectory and interval provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "initial_m",
+        "initial_velocity_m_s",
+        "rms_m",
+        "fitted_m.npy"
+      ],
+      "units": "s, m, m/s, m/s^2",
+      "preconditions": "Caller identifies an interval without contact; no event detection or camera calibration.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "momentum_to_twist": {
+      "group": "dynamics",
+      "description": "Convert rigid-body linear and angular momentum to world velocities",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "mass_kg": "mass",
+          "inertia_body_kg_m2": "3 x 3 inertia about COM",
+          "world_from_body": "proper rigid pose",
+          "momentum_world_kg_m_s": "3-vector",
+          "angular_momentum_world_kg_m2_s": "3-vector about COM"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "linear_m_s",
+        "angular_rad_s"
+      ],
+      "units": "kg, m, s, rad",
+      "preconditions": "Known rigid body and compatible momentum frames with angular momentum about its center of mass.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "gaussian_mass_integral": {
+      "group": "physical_parameters",
+      "description": "Integrate a sum of explicit Gaussian density fields",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "centers_m": "N x 3 centers",
+          "covariance_m2": "N x 3 x 3 positive definite covariances",
+          "density_at_center_kg_m3": "N values",
+          "amplitudes": "N weights in [0,1]",
+          "evidence": "density and extent provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "mass_kg",
+        "center_of_mass_m",
+        "inertia_about_com_kg_m2",
+        "component_mass_kg.npy"
+      ],
+      "units": "m, kg, kg/m^3, kg m^2",
+      "preconditions": "Additive density model integrates to infinity. Optical opacity requires independent calibration to serve as a density amplitude.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "planar_wrench": {
+      "group": "dynamics",
+      "description": "Convert planar forces at known offsets to wrench, impulse and optional work",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "sample times",
+          "force_xy_n": "N x 2",
+          "point_xy_m": "N x 2 force application points",
+          "center_xy_m": "N x 2 centers of mass"
+        },
+        "optional": {
+          "velocity_xy_m_s": "N x 2 COM velocities",
+          "omega_rad_s": "N angular speeds, supplied together with velocity"
+        }
+      },
+      "outputs": [
+        "impulse_xy_n_s",
+        "angular_impulse_nm_s",
+        "wrench.npy",
+        "optional work_j and power_w.npy"
+      ],
+      "units": "N, N m, N s, N m s, J, W",
+      "preconditions": "Force, point, COM and velocity share the same clock and world frame.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "fit_free_oscillation": {
+      "group": "physical_parameters",
+      "description": "Recover equivalent stiffness and damping from free-decay peaks",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "peak_time_s": "at least four same-sign cycle peaks",
+          "peak_amplitude_m": "positive amplitudes from equilibrium",
+          "mass_kg": "known effective mass",
+          "evidence": "peak and mass provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "stiffness_n_m",
+        "damping_n_s_m",
+        "damped_hz",
+        "log_amplitude_rms"
+      ],
+      "units": "m, s, Hz, N/m, N s/m",
+      "preconditions": "Single underdamped linear mode, no driving force and consistent full cycles.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "linear_elastic_stress": {
+      "group": "physical_parameters",
+      "description": "Evaluate small-strain isotropic Hooke elasticity",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "strain": "N x 3 x 3 symmetric infinitesimal strains",
+          "young_pa": "Young modulus",
+          "poisson_ratio": "Poisson ratio"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "cauchy_pa.npy",
+        "energy_density_j_m3.npy"
+      ],
+      "units": "Pa, J/m^3",
+      "preconditions": "Small strain, homogeneous isotropic coefficient pair.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "corotated_stress": {
+      "group": "physical_parameters",
+      "description": "Evaluate fixed-corotated stress and elastic energy",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "deformation_gradient": "N x 3 x 3 proper gradients",
+          "young_pa": "Young modulus",
+          "poisson_ratio": "nonnegative Poisson ratio"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "kirchhoff_pa.npy",
+        "cauchy_pa.npy",
+        "energy_density_j_m3.npy"
+      ],
+      "units": "Pa, J/m^3",
+      "preconditions": "Positive volume ratios; fixed-corotated isotropic elastic model.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "project_log_strain": {
+      "group": "physical_parameters",
+      "description": "Clamp deviatoric principal log strain while preserving volume",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "deformation_gradient": "N x 3 x 3 proper gradients",
+          "max_deviatoric_log_norm": "nonnegative cap"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "projected_gradient.npy",
+        "max_norm_before",
+        "max_norm_after"
+      ],
+      "units": "dimensionless",
+      "preconditions": "Independent local projection. No sand pressure law, hardening or full plastic integration.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "spring_rollout": {
+      "group": "dynamics",
+      "description": "Integrate a pinned spring network with axial damping and gravity",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "points_m": "N x 3",
+          "velocities_m_s": "N x 3",
+          "mass_kg": "N positive masses",
+          "edges": "E x 2 unique node pairs",
+          "rest_m": "E rest lengths",
+          "stiffness_n_m": "E coefficients",
+          "damping_n_s_m": "E coefficients",
+          "fixed": "N node flags",
+          "dt_s": "time step",
+          "steps": "step count",
+          "gravity_m_s2": "3-vector"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "trajectory_m.npy",
+        "energy_j.npy",
+        "final_velocity_m_s.npy"
+      ],
+      "units": "m, s, N, J",
+      "preconditions": "Bounded semi-implicit rollout, no collisions or moving handles. Step guard for stiffness and damping.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "mpm_step": {
+      "group": "dynamics",
+      "description": "Take one explicit stress-coupled PIC material-point step",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "points_m": "N x 3",
+          "velocities_m_s": "N x 3",
+          "mass_kg": "N masses",
+          "volume0_m3": "N reference volumes",
+          "deformation_gradient": "N x 3 x 3",
+          "young_pa": "elastic modulus",
+          "poisson_ratio": "nonnegative",
+          "cell_m": "grid pitch",
+          "dt_s": "step size",
+          "gravity_m_s2": "3-vector",
+          "grid_shape": "3 grid dimensions",
+          "origin_m": "lower grid corner"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "points_m.npy",
+        "velocity_m_s.npy",
+        "deformation_gradient.npy",
+        "grid_mass_error_kg",
+        "momentum_change_kg_m_s"
+      ],
+      "units": "m, s, Pa, kg",
+      "preconditions": "Interior of free grid, small step, fixed-corotated elasticity. No walls, contact, plasticity or reconstruction.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "deformation_edges": {
+      "group": "evaluation",
+      "description": "Measure local edge strain between matched object states",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "rest_m": "N x 3 rest positions",
+          "deformed_m": "N x 3 matched positions",
+          "edges": "E x 2 connectivity"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "edge_strain.npy",
+        "rest_length_m.npy",
+        "deformed_length_m.npy",
+        "abs_strain_p95"
+      ],
+      "units": "m, dimensionless",
+      "preconditions": "Provided matched point indices and nonzero rest lengths; no contact or global fit.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "friction_cone": {
+      "group": "evaluation",
+      "description": "Check the feasibility of supplied contact force vectors",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "forces_n": "N x 3 forces applied to object",
+          "outward_normals": "N x 3 matched unit surface normals",
+          "friction": "assumed isotropic Coulomb coefficient"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "inside.npy",
+        "normal_load_n.npy",
+        "tangential_load_n.npy",
+        "reserve_n.npy"
+      ],
+      "units": "N",
+      "preconditions": "Known contact normals and forces in a common frame; compressive contacts only.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "grasp_transfer_score": {
+      "group": "evaluation",
+      "description": "Score supported lift, post-release placement, rest and detachment",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "N times",
+          "object_xyz_m": "N x 3 positions with world z up",
+          "left_n": "N force magnitudes",
+          "right_n": "N force magnitudes",
+          "release_s": "commanded release time",
+          "target_xyz_m": "target position",
+          "min_lift_m": "required supported lift",
+          "min_contact_n": "per-side force threshold",
+          "placement_tol_m": "target tolerance",
+          "settle_s": "final scoring window",
+          "max_settle_speed_m_s": "rest threshold",
+          "max_gap_s": "observation gap cap"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "passed",
+        "checks",
+        "peak_lift_m",
+        "final_error_m",
+        "settle_max_speed_m_s"
+      ],
+      "units": "m, s, N",
+      "preconditions": "Synchronized known grip channels and independent position measurements. No orientation criterion.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "motion_derivatives": {
+      "group": "observations",
+      "description": "Prepare smoothed positions, velocity and acceleration on a calibrated clock",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "uniform time vector",
+          "positions_m": "N x 2 or N x 3 positions",
+          "window": "odd cubic smoothing window"
+        },
+        "optional": {
+          "yaw_rad": "N wrapped or continuous yaw readings"
+        }
+      },
+      "outputs": [
+        "smoothed_m.npy",
+        "velocity_m_s.npy",
+        "acceleration_m_s2.npy",
+        "valid.npy",
+        "conditional yaw, omega and alpha arrays"
+      ],
+      "units": "m, s, rad",
+      "preconditions": "Offline centered smoother. Do not smooth across data splits or claim causal estimates.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "capture_check": {
+      "group": "observations",
+      "description": "Check coverage, overlap and sample gaps for synchronized inputs",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "streams": "map of {time_s, offset_s, clock_evidence}",
+          "min_overlap_s": "min shared time span",
+          "max_gap_s": "max per-stream accepted gap"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "status",
+        "issues",
+        "streams",
+        "common_time_interval_s"
+      ],
+      "units": "s",
+      "preconditions": "Offsets supplied by the caller. This checks timestamp coverage, not calibration or other sensor requirements.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "material_prior": {
+      "group": "physical_parameters",
+      "description": "Organize external material-label candidates with provenance and supporting source counts",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "object_id": "object identity",
+          "predictions": "list of {source_id, probabilities} in one label space",
+          "evidence": "prediction provenance"
+        },
+        "optional": {
+          "minimum_support": "minimum sources assigning nonzero probability"
+        }
+      },
+      "outputs": [
+        "ranked",
+        "source_count",
+        "auto_writeback"
+      ],
+      "units": "scores in [0,1]",
+      "preconditions": "Externally produced probabilities; use a shared label space. Produces candidates only, no physical parameters or model inference.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "fit_planar_push": {
+      "group": "physical_parameters",
+      "description": "Identify effective planar mass, yaw inertia and separate Coulomb drags with holdout",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "train": "{velocity_xy_m_s, acceleration_xy_m_s2, force_xy_n, omega_rad_s, alpha_rad_s2, torque_nm}",
+          "holdout": "independent record with identical fields",
+          "min_speed_m_s": "exclude static samples",
+          "min_omega_rad_s": "exclude static yaw samples",
+          "evidence": "calibration and split provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "mass_kg",
+        "yaw_inertia_kg_m2",
+        "translation_drag_n",
+        "rotation_drag_nm",
+        "train and holdout force and torque RMSE"
+      ],
+      "units": "m, s, N, N m, kg, kg m^2",
+      "preconditions": "Known COM and isolated net effort. Linear decoupled model, sufficient excitation and independent holdout.",
+      "provenance": {
+        "method": "local implementation; project IDs associate algorithms or experimental use"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "dic_patch_track": {
+      "group": "observations",
+      "description": "Digital image correlation by normalized patch matching with subpixel refinement",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "reference_gray": "H x W normalized grayscale",
+          "deformed_gray": "same image grid",
+          "points_uv": "N x 2 integer seeds",
+          "patch_radius_px": "half patch width",
+          "search_radius_px": "search half-width"
+        },
+        "optional": {
+          "min_zncc": "minimum correlation",
+          "min_peak_gap": "exclude similar remote peaks",
+          "min_texture": "reference patch standard deviation"
+        }
+      },
+      "outputs": [
+        "points_uv.npy",
+        "displacement_px.npy",
+        "zncc.npy",
+        "valid.npy"
+      ],
+      "units": "px",
+      "preconditions": "Texture needed; locally translational image patches, no out-of-plane or full affine correlation.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "ray_plane_project": {
+      "group": "geometry",
+      "description": "Map rectified image points to a known metric plane",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "pixels_uv": "N x 2",
+          "intrinsics": "3 x 3 pinhole matrix",
+          "world_from_camera": "proper camera pose",
+          "plane_normal": "unit vector",
+          "plane_offset_m": "d in n·x+d=0"
+        },
+        "optional": {
+          "max_range_m": "ray-length cutoff"
+        }
+      },
+      "outputs": [
+        "points_m.npy",
+        "valid.npy"
+      ],
+      "units": "m, px",
+      "preconditions": "Known plane and metric extrinsics. Invalid or grazing rays are flagged.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "planar_surface_strain": {
+      "group": "observations",
+      "description": "Estimate local finite strain from matched planar metric points",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "rest_xy_m": "N x 2 metric rest coordinates",
+          "deformed_xy_m": "N x 2 matched metric coordinates",
+          "support_radius_m": "local neighborhood radius"
+        },
+        "optional": {
+          "min_neighbors": "minimum valid points",
+          "max_neighbors": "max nearest samples"
+        }
+      },
+      "outputs": [
+        "deformation_gradient.npy",
+        "green_lagrange_strain.npy",
+        "fit_rms_m.npy",
+        "valid.npy"
+      ],
+      "units": "m, dimensionless",
+      "preconditions": "Neighborhood local affine fit. Sparse and inverted neighborhoods are flagged. No out-of-plane strain.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "pose_from_markers": {
+      "group": "geometry",
+      "description": "Recover calibrated pose from labelled 3D to 2D marker correspondences",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "model_points_m": "N x 3 known noncoplanar points",
+          "pixels_uv": "N x 2 labelled pixels",
+          "intrinsics": "OpenCV pinhole K",
+          "max_error_px": "inlier cutoff"
+        },
+        "optional": {
+          "distortion": "4 5 or 8 lens coefficients"
+        }
+      },
+      "outputs": [
+        "camera_from_model",
+        "model_from_camera",
+        "inlier.npy",
+        "reprojection_px.npy"
+      ],
+      "units": "m, px",
+      "preconditions": "Requires labelled points and known camera calibration. No marker detector.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "prismatic_axis_fit": {
+      "group": "physical_parameters",
+      "description": "Recover the translation axis of an observed slider",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "world_from_body": "ordered proper metric poses",
+          "max_rotation_deg": "rotation tolerance",
+          "min_travel_m": "minimum observed axial range"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "axis_world",
+        "line_point_m",
+        "travel_m",
+        "lateral_rms_m",
+        "coordinates_m.npy"
+      ],
+      "units": "m, deg",
+      "preconditions": "Assumes a rigid single translating link under fixed reference frame. Reports residuals.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "constitutive_work_fit": {
+      "group": "physical_parameters",
+      "description": "Solve weighted virtual-work equations for linear-in-parameter material coefficients",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "train_design": "training basis integrals A",
+          "train_external_work_j": "training external virtual work",
+          "holdout_design": "independent basis integrals",
+          "holdout_external_work_j": "independent external work",
+          "parameters": "unique parameter names",
+          "parameter_units": "one unit per coefficient",
+          "max_condition": "max scaled condition number",
+          "evidence": "field loads and split provenance"
+        },
+        "optional": {
+          "nonnegative": "one bound flag per parameter"
+        }
+      },
+      "outputs": [
+        "values",
+        "scaled_condition",
+        "train_rms_j",
+        "holdout_rms_j",
+        "holdout_predicted_work_j.npy"
+      ],
+      "units": "J and supplied parameter units",
+      "preconditions": "The caller assembles physical basis integrals, loads and virtual fields. No general full-field solver.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "modal_frequency_response": {
+      "group": "observations",
+      "description": "Estimate frequencies and relative mode shapes by spectral decomposition",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "uniform clock",
+          "channels": "N x C simultaneous scalar signals",
+          "signal_units": "shared displacement unit",
+          "band_hz": "[min,max]"
+        },
+        "optional": {
+          "min_peak_ratio": "relative peak prominence",
+          "max_modes": "maximum peak count"
+        }
+      },
+      "outputs": [
+        "modes",
+        "modes_real_imag.npy",
+        "frequency_hz.npy",
+        "leading_spectral_density.npy"
+      ],
+      "units": "s, Hz, displacement^2/Hz",
+      "preconditions": "Uses synchronous multi-channel displacement. Excitation harmonics and close modes require separate inspection.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "beam_modulus": {
+      "group": "physical_parameters",
+      "description": "Infer beam Young modulus from geometry and an assigned natural frequency",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "length_m": "free beam length",
+          "linear_density_kg_m": "known linear mass",
+          "second_moment_m4": "second area moment",
+          "boundary": "cantilever or simply_supported",
+          "mode_index": "known 1 to 4",
+          "frequency_hz": "assigned mode frequency",
+          "evidence": "geometry and boundary provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "young_pa",
+        "bending_rigidity_nm2"
+      ],
+      "units": "Pa, m, Hz",
+      "preconditions": "Uniform slender Euler–Bernoulli beam with known support and mode assignment.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "relaxation_fit": {
+      "group": "physical_parameters",
+      "description": "Fit a single force relaxation time and test on a held-out trace",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "train": "{time_s,force_n,amplitude_scale}",
+          "holdout": "independent trace with same schema",
+          "time_constant_bounds_s": "[min,max]",
+          "evidence": "hold protocol and split provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "relaxation_time_s",
+        "relaxed_force_n",
+        "transient_force_n",
+        "holdout_rmse_n",
+        "holdout_force_n.npy"
+      ],
+      "units": "N, s",
+      "preconditions": "Verified constant deformation after time zero. Known linear amplitude scales; one exponential.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "pendulum_gravity_fit": {
+      "group": "physical_parameters",
+      "description": "Estimate gravity over length and linear damping from calibrated pendulum motion",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "timestamps",
+          "angle_rad": "angles from stable equilibrium",
+          "angular_speed_rad_s": "synchronized speeds",
+          "angular_accel_rad_s2": "synchronized angular accelerations",
+          "evidence": "motion measurement provenance"
+        },
+        "optional": {
+          "known_length_m": "if given returns separate gravity",
+          "holdout": "independent time/angle/speed/acceleration record"
+        }
+      },
+      "outputs": [
+        "gravity_over_length_s2",
+        "linear_drag_s",
+        "optional_gravity_m_s2",
+        "optional_holdout_rmse_rad_s2"
+      ],
+      "units": "rad, s, m/s^2",
+      "preconditions": "Point-mass pendulum with linear damping. Without independent length only g/L is observable.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "drape_silhouette": {
+      "group": "observations",
+      "description": "Measure top-view drape geometry against the support disk",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "mask": "binary top-view silhouette",
+          "center_uv": "known center",
+          "support_radius_px": "known radius"
+        },
+        "optional": {
+          "flat_mask": "same-grid flat specimen reference",
+          "px_to_m": "metric pixel scale"
+        }
+      },
+      "outputs": [
+        "area_px2",
+        "optional_drape_coefficient",
+        "boundary_uv.npy"
+      ],
+      "units": "px, m^2",
+      "preconditions": "Calibrated top view, no clipping; drape coefficient needs a separately captured flat specimen. No stiffness inference.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "fluid_viscosity_fit": {
+      "group": "physical_parameters",
+      "description": "Fit kinematic viscosity from calibrated Newtonian flow derivatives",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "train": "material_accel_m_s2 and laplacian_velocity_per_m_s",
+          "holdout": "independent record with same fields",
+          "model": "unforced_diffusion or pressure_corrected_navier_stokes",
+          "evidence": "flow derivatives and split provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "kinematic_viscosity_m2_s",
+        "train_rmse_m_s2",
+        "holdout_rmse_m_s2",
+        "holdout_zero_rmse_m_s2"
+      ],
+      "units": "m^2/s, m/s^2",
+      "preconditions": "Pressure-corrected model additionally requires known_nonviscous_accel_m_s2 in each split. Does not estimate optical flow or pressure.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "sphere_terminal_viscosity": {
+      "group": "physical_parameters",
+      "description": "Estimate dynamic viscosity from a tracked terminal falling sphere",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "timestamps",
+          "position_m": "N x 3 calibrated positions",
+          "down_direction": "unit vector",
+          "radius_m": "sphere radius",
+          "sphere_density_kg_m3": "known density",
+          "fluid_density_kg_m3": "known density",
+          "gravity_m_s2": "gravity",
+          "terminal_unbounded_verified": "true",
+          "evidence": "motion and tube clearance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "dynamic_viscosity_pa_s",
+        "terminal_speed_m_s",
+        "reynolds"
+      ],
+      "units": "Pa s, m/s",
+      "preconditions": "Newtonian continuum in Stokes regime, Re<=0.1, walls negligible.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "repose_profile": {
+      "group": "observations",
+      "description": "Fit the macroscopic angle of repose from a calibrated pile silhouette profile",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "left_xy_m": "N x 2 left surface x and height",
+          "right_xy_m": "N x 2 right surface x and height",
+          "evidence": "camera calibration and undisturbed pile"
+        },
+        "optional": {
+          "max_fit_rms_m": "surface fit tolerance",
+          "min_slope_deg": "slope floor"
+        }
+      },
+      "outputs": [
+        "mean_repose_deg",
+        "sides",
+        "side_difference_deg"
+      ],
+      "units": "m, deg",
+      "preconditions": "Selected pile faces should have opposite signs. Angle alone does not determine particle friction.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "local_identifiability": {
+      "group": "evaluation",
+      "description": "Check local parameter sensitivity under supplied observation noise",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "parameter_names": "unique parameter names",
+          "nominal": "baseline observations",
+          "plus": "N x P positive perturbation outputs",
+          "minus": "N x P negative perturbation outputs",
+          "steps": "P perturbation sizes",
+          "parameter_scales": "P meaningful scales",
+          "noise_std": "N positive uncertainty"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "singular_values",
+        "numerical_rank",
+        "above_noise_rank",
+        "weakest_direction",
+        "scaled_jacobian.npy",
+        "right_singular_vectors.npy"
+      ],
+      "units": "dimensionless after whitening",
+      "preconditions": "External simulator results and noise model required. Local check only; not a global uniqueness certificate.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "rank_simulation_candidates": {
+      "group": "evaluation",
+      "description": "Choose a simulation candidate on training and score its holdout",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "candidate_ids": "unique simulation case IDs",
+          "train_observation": "N x C",
+          "train_candidates": "K x N x C",
+          "holdout_observation": "M x C",
+          "holdout_candidates": "K x M x C",
+          "channel_scales": "C positive normalizers",
+          "split_evidence": "trial separation provenance"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "selected",
+        "ranked_ids",
+        "training_rms",
+        "heldout_rms",
+        "train_rms_per_candidate.npy"
+      ],
+      "units": "dimensionless after scaling",
+      "preconditions": "Supply already generated forward predictions. Holdout does not enter ranking.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "shear_wave_modulus": {
+      "group": "physical_parameters",
+      "description": "Estimate shear modulus from visually measured shear wave arrival times",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "distance_m": "increasing metric distances",
+          "arrival_s": "measured arrival times",
+          "density_kg_m3": "known mass density",
+          "mode": "bulk_shear",
+          "evidence": "bulk wave identification"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "shear_modulus_pa",
+        "wave_speed_m_s",
+        "arrival_rms_s"
+      ],
+      "units": "Pa, m/s, s",
+      "preconditions": "Homogeneous linear bulk shear wave. Surface, guided and strongly dispersive waves are excluded.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "oscillatory_moduli": {
+      "group": "physical_parameters",
+      "description": "Estimate storage and loss moduli from synchronized cyclic strain and stress",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "time_s": "synchronized clock",
+          "shear_strain": "strain samples",
+          "shear_stress_pa": "stress samples",
+          "drive_hz": "known drive",
+          "evidence": "steady small-amplitude loading"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "storage_modulus_pa",
+        "loss_modulus_pa",
+        "apparent_loss_viscosity_pa_s"
+      ],
+      "units": "Pa, Pa s, Hz",
+      "preconditions": "Linear steady-state shear at one frequency. Requires synchronized force and visually derived strain.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "cantilever_bending_fit": {
+      "group": "physical_parameters",
+      "description": "Infer strip bending rigidity from calibrated static tip deflection",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "length_m": "free length",
+          "line_mass_kg_m": "known linear mass",
+          "gravity_m_s2": "gravity transverse to strip",
+          "tip_deflection_m": "observed deflection",
+          "evidence": "clamp and load provenance"
+        },
+        "optional": {
+          "end_force_n": "known same-direction end load",
+          "width_m": "provide for per-width estimate"
+        }
+      },
+      "outputs": [
+        "bending_rigidity_nm2",
+        "optional_bending_rigidity_per_width_nm"
+      ],
+      "units": "N m^2, N m",
+      "preconditions": "Small deflection, uniform strip and verified cantilever boundary. No orthotropy inference.",
+      "provenance": {
+        "method": "independent implementation of a standard algorithm"
+      },
+      "validation": {
+        "level": "synthetic_cli",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "semantic_prepare": {
+      "group": "observations",
+      "description": "Classify modeling clips locally, search public references, freeze scenario choices",
+      "args": [
+        "source",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "source": "training-only clip manifest, weights, facts, network flag",
+          "dest": "new plan folder"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "anchor",
+        "sealed result folder"
+      ],
+      "units": "see docs/SEMANTICS.md",
+      "preconditions": "training clips only, no automatic parameter writeback",
+      "provenance": {
+        "method": "R2S 1.3"
+      },
+      "validation": {
+        "level": "development",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "semantic_build": {
+      "group": "assets",
+      "description": "Build assumed bottle variants or a candidate soft package mesh from the verified plan",
+      "args": [
+        "folder",
+        "anchor",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "folder": "semantic_prepare output",
+          "anchor": "plan SHA256",
+          "dest": "new asset folder"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "anchor",
+        "sealed result folder"
+      ],
+      "units": "see docs/SEMANTICS.md",
+      "preconditions": "training clips only, no automatic parameter writeback",
+      "provenance": {
+        "method": "R2S 1.3"
+      },
+      "validation": {
+        "level": "development",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    },
+    "response_rank": {
+      "group": "evaluation",
+      "description": "Rank frozen candidates by their training action responses only",
+      "args": [
+        "folder",
+        "anchor",
+        "reference",
+        "dest"
+      ],
+      "input": {
+        "required": {
+          "folder": "sealed predictions.json, stage=response_candidates",
+          "anchor": "candidate SHA256",
+          "reference": "training reference JSON",
+          "dest": "new rank folder"
+        },
+        "optional": {}
+      },
+      "outputs": [
+        "anchor",
+        "sealed result folder"
+      ],
+      "units": "see docs/SEMANTICS.md",
+      "preconditions": "training clips only, no automatic parameter writeback",
+      "provenance": {
+        "method": "R2S 1.3"
+      },
+      "validation": {
+        "level": "development",
+        "scope": "Historical checks in the original project. See tests/ for coverage in this checkout."
+      }
+    }
+  },
+  "workflow_examples": {
+    "metric_cloud_check": {
+      "steps": [
+        "backproject_depth",
+        "cloud_distance"
+      ],
+      "bindings": [
+        {
+          "from": "backproject_depth",
+          "file": "points_m.npy",
+          "to": "cloud_distance",
+          "input": "estimate_m",
+          "use": "NPY reference"
+        }
+      ],
+      "other_inputs": "independent reference cloud in the same frame"
+    },
+    "tabletop_box_prediction": {
+      "steps": [
+        [
+          "mass_integrate",
+          "free_slide_friction"
+        ],
+        "assemble_box_spec",
+        "box_build",
+        "box_rollout",
+        "box_score"
+      ],
+      "bindings": [
+        {
+          "from": "mass_integrate",
+          "result_fields": {
+            "dest": "mass_result",
+            "anchor": "mass_anchor"
+          },
+          "to": "assemble_box_spec"
+        },
+        {
+          "from": "free_slide_friction",
+          "result_fields": {
+            "dest": "friction_result",
+            "anchor": "friction_anchor"
+          },
+          "to": "assemble_box_spec"
+        },
+        {
+          "from": "assemble_box_spec",
+          "file": "box_spec.json",
+          "to": "box_build",
+          "arg": "spec"
+        },
+        {
+          "from": "box_build",
+          "result_fields": {
+            "dest": "asset",
+            "anchor": "asset_anchor"
+          },
+          "to": "box_rollout"
+        },
+        {
+          "from": "box_rollout",
+          "result_fields": {
+            "dest": "prediction",
+            "anchor": "prediction_anchor"
+          },
+          "to": "box_score"
+        }
+      ],
+      "other_inputs": "caller confirms object and surface identity, supplies metric pre-contact labelled views and action forces; independent reference supplied after rollout"
+    },
+    "calibrated_multiview_geometry": {
+      "steps": [
+        "track_video_points",
+        "capture_check",
+        "align_times",
+        "triangulate_points",
+        "fit_support_plane",
+        "cloud_distance"
+      ],
+      "bindings": [
+        {
+          "from": "triangulate_points",
+          "file": "points_m.npy",
+          "to": "fit_support_plane",
+          "input": "points_m",
+          "use": "filter invalid points using triangulation valid.npy first"
+        }
+      ],
+      "other_inputs": "synchronized rectified views, matched features and metric K[R|t]; track/align results require reshaping and independent time/point association before triangulation"
+    },
+    "metric_joint": {
+      "steps": [
+        "hinge_axis_fit",
+        "motion_derivatives",
+        "joint_dynamics_fit",
+        "joint_resistance",
+        "score_curve"
+      ],
+      "other_inputs": "calibrated moving-link poses and net torque, known loads removed, separate training and held-out trials"
+    },
+    "observed_planar_push": {
+      "steps": [
+        "capture_check",
+        "align_times",
+        "motion_derivatives",
+        "planar_wrench",
+        "fit_planar_push"
+      ],
+      "other_inputs": "common clock and world frame, known centers of mass and contact force points, sufficient calibrated excitation with distinct held-out trials; use the valid regions of derivative outputs"
+    },
+    "observed_compression": {
+      "steps": [
+        "capture_check",
+        "align_times",
+        "contact_intervals",
+        "indentation_fit",
+        "score_curve"
+      ],
+      "other_inputs": "calibrated normal force, spherical indenter, actual indentation from known zero contact, independent force-depth reference"
+    },
+    "registered_planar_dic": {
+      "steps": [
+        "dic_patch_track",
+        "ray_plane_project",
+        "planar_surface_strain",
+        "constitutive_work_fit"
+      ],
+      "other_inputs": "seeds or speckled sample, calibrated plane, observed forces, virtual-field basis integrals and independent holdout"
+    },
+    "visual_modal_parameters": {
+      "steps": [
+        "track_video_points",
+        "modal_frequency_response",
+        "beam_modulus"
+      ],
+      "other_inputs": "synchronized scalar transverse displacement channels, known geometry, linear mass, boundary and verified mode index"
+    },
+    "visual_simulation_calibration": {
+      "steps": [
+        "local_identifiability",
+        "rank_simulation_candidates"
+      ],
+      "other_inputs": "independently generated forward outputs with matched observation mask, noise scales, parameter perturbations and independent held-out trials"
+    }
+  },
+  "coverage_limits": [
+    "The catalog describes interfaces. Review the validation scope of each operation before using it on real observations.",
+    "Vision supplies observations under the tool's camera, calibration, time and feature assumptions",
+    "Physical inversion requires the observability, known inputs and material assumptions in each individual contract"
+  ]
+}

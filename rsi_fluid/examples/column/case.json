@@ -1,0 +1,55 @@
+{
+  "schema": "v6.fluid/1",
+  "vessel": {
+    "profile_mm": [
+      [
+        0,
+        23
+      ],
+      [
+        68,
+        23
+      ]
+    ],
+    "sides": 24,
+    "capacity_ml": null,
+    "pivot_mm": 34,
+    "base_mm": 3,
+    "height_mm": 74
+  },
+  "motion": "motion.csv",
+  "motion_scale": "metric",
+  "split": {
+    "model": [
+      1
+    ],
+    "fit": [
+      2
+    ],
+    "holdout": []
+  },
+  "hz": 800,
+  "settle_s": 0.05,
+  "rho": 998,
+  "sigma": 0.072,
+  "variants": {
+    "water": {
+      "fill": 0.35,
+      "mu": 0.0008,
+      "box": [
+        6,
+        6,
+        5
+      ]
+    },
+    "control": {
+      "fill": 0.35,
+      "mu": 0.001,
+      "box": [
+        6,
+        6,
+        5
+      ]
+    }
+  }
+}

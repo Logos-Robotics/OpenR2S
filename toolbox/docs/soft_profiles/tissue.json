@@ -1,0 +1,39 @@
+{
+  "id": "tissue",
+  "state": "full_assumed",
+  "kind": "package",
+  "size_m": [
+    0.15,
+    0.1084,
+    0.0692
+  ],
+  "density_source": "estimated mass",
+  "mass_kg": 0.104,
+  "young_pa": 34000,
+  "nu": 0.27,
+  "beta_s": 0.0008,
+  "alpha_s": 0.22,
+  "mu_board": 0.22,
+  "mu_pad": 0.76,
+  "skin": 1,
+  "seam": 1,
+  "ranges": {
+    "young_pa": [
+      18000,
+      62000
+    ],
+    "beta_s": [
+      0.00025,
+      0.0018
+    ],
+    "mu_board": [
+      0.12,
+      0.4
+    ],
+    "mu_pad": [
+      0.1,
+      0.95
+    ]
+  },
+  "mesh_pitch_m": 0.014
+}

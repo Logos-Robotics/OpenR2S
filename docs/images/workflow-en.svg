@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1600" height="270" viewBox="0 0 1600 270">
+<title id="title">OpenR2S workflow</title><desc id="desc">Observe Motion &amp; scale → Research Sources &amp; priors → Model Geometry &amp; joints → Identify Fit &amp; validate → Simulate Replay &amp; new tasks</desc>
+<rect width="1600" height="270" rx="26" fill="#071c2e"/>
+<g transform="translate(160 87)" fill="none" stroke="#d2ebf8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="-67" y="-41" width="134" height="86" rx="12" fill="#103447"/>
+<path stroke="#368193" d="M-52 26H52M-52 12H-27M-47 2H-39"/>
+<path d="M-45 -23l16 9 24-11" stroke="#76ebbf" stroke-dasharray="2 8"/>
+<path d="M-18 17L-8 -7H18L26 17Z" fill="#7cefc1" stroke="#7cefc1"/>
+<circle cx="4" cy="-20" r="8" fill="#ffcd58" stroke="#ffcd58"/>
+<path stroke="#b9d8e7" d="M-43 58H43M-43 52V64M43 52V64"/></g>
+<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif"><text x="160" y="191" fill="#f1fbff" font-size="33" font-weight="bold">Observe</text><text x="160" y="232" font-size="24" fill="#b9d7e6">Motion &amp; scale</text></g>
+<g transform="translate(320 85)" fill="none" stroke="#5e9caf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-52 0H42M29 -12L43 0L29 12"/></g>
+<g transform="translate(480 87)" fill="none" stroke="#d2ebf8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M-20 -50H-39Q-48 -50 -48 -40V38Q-48 47 -39 47H23Q31 47 31 38V-26L7 -50Z" fill="#103447"/>
+<path d="M7 -50V-26H31M-31 -23H-10M-31 -8H-3M-31 7H-14" stroke="#8ec2d2"/>
+<path d="M43 30L64 51" stroke="#ffcd58" stroke-width="10"/>
+<circle cx="24" cy="11" r="28" fill="#0a2135" stroke="#77edbf" stroke-width="6"/>
+<path d="M10 11L20 21L38 1" stroke="#77edbf" stroke-width="5"/></g>
+<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif"><text x="480" y="191" fill="#f1fbff" font-size="33" font-weight="bold">Research</text><text x="480" y="232" font-size="24" fill="#b9d7e6">Sources &amp; priors</text></g>
+<g transform="translate(640 85)" fill="none" stroke="#5e9caf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-52 0H42M29 -12L43 0L29 12"/></g>
+<g transform="translate(800 87)" fill="none" stroke="#d2ebf8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M-53 -25L0 -53L53 -25V25L0 53L-53 25Z" fill="#103447"/>
+<path d="M-53 -25L0 3L53 -25M0 3V53M-53 25L0 -3L53 25M0 -3V-52" stroke="#77edbf" stroke-width="3"/>
+<path d="M-26.5 -39L26.5 -11V39M26.5 -39L-26.5 -11V39M-53 0L0 28L53 0" stroke="#57a6a6" stroke-width="2.5"/>
+<path d="M-53 -25L0 -53L53 -25L0 3Z" stroke="#89f7ce"/>
+<g fill="#ffcd58" stroke="none"><circle cy="3" r="6"/><circle cx="-53" cy="-25" r="6"/><circle cx="53" cy="-25" r="6"/></g></g>
+<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif"><text x="800" y="191" fill="#f1fbff" font-size="33" font-weight="bold">Model</text><text x="800" y="232" font-size="24" fill="#b9d7e6">Geometry &amp; joints</text></g>
+<g transform="translate(960 85)" fill="none" stroke="#5e9caf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-52 0H42M29 -12L43 0L29 12"/></g>
+<g transform="translate(1120 87)" fill="none" stroke="#d2ebf8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M-61 -46V44H61" stroke="#a4c9dc"/>
+<path d="M-50 14C-16 16 -13 -7 7 -13S42 -23 55 -36" stroke="#ffcd58" stroke-dasharray="6 10"/>
+<path d="M-50 27C-15 29 -20 -28 7 -30S41 -13 55 -9" stroke="#76ebbf" stroke-width="5"/>
+<g fill="#e3f7ff" stroke="#0a2233" stroke-width="2.6"><circle cx="-44" cy="28" r="6"/><circle cx="-24" cy="11" r="6"/><circle cx="-12" cy="-13" r="6"/><circle cx="6" cy="-29" r="6"/><circle cx="28" cy="-27" r="6"/><circle cx="52" cy="-11" r="6"/></g></g>
+<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif"><text x="1120" y="191" fill="#f1fbff" font-size="33" font-weight="bold">Identify</text><text x="1120" y="232" font-size="24" fill="#b9d7e6">Fit &amp; validate</text></g>
+<g transform="translate(1280 85)" fill="none" stroke="#5e9caf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-52 0H42M29 -12L43 0L29 12"/></g>
+<g transform="translate(1440 87)" fill="none" stroke="#d2ebf8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M-68 47H-7L-14 33H-60Z" fill="#345975"/>
+<path d="M-39 28L-53 -9L-7 -42L35 -19" stroke="#e2f3fb" stroke-width="16"/>
+<path d="M-39 28L-53 -9L-7 -42L35 -19" stroke="#547994" stroke-width="7"/>
+<g fill="#12374c" stroke="#85f3c5" stroke-width="5"><circle cx="-39" cy="25" r="10"/><circle cx="-53" cy="-9" r="11"/><circle cx="-7" cy="-42" r="11"/><circle cx="35" cy="-19" r="9"/></g>
+<path d="M35 -9V-3M16 16V-2H54V16" stroke="#80f3c7" stroke-width="5"/>
+<rect x="24" y="10" width="22" height="22" rx="3" stroke="#ffce58" fill="#ffce58"/>
+<path d="M9 47H61" stroke="#a4c9dc"/></g>
+<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif"><text x="1440" y="191" fill="#f1fbff" font-size="33" font-weight="bold">Simulate</text><text x="1440" y="232" font-size="24" fill="#b9d7e6">Replay &amp; new tasks</text></g>
+</svg>

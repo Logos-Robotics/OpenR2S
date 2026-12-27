@@ -1,0 +1,9 @@
+{
+ "time_hz":30,"initial_frame":98,"last_free_frame":136,"velocity_fit_start":94,
+ "measurement":"rear rim, stabilised to frame 98 via table projective transforms. Projection along the visible wheelbase. Clip 02 only. Alternative 2D similarity motion for sensitivity.",
+ "objective":"equal weight RMSE of displacement in projected wheelbases at frames 99..136, max error also reported. No acceptance threshold for uncalibrated single-run data.",
+ "trial_budget":180,"a0_range_m_s2":[0,0.4],"k_range_s2":[0,1.2],"integration_hz":1200,
+ "default_a0_m_s2":0.1,"default_k_s2":0.25,"passive_rolling_deceleration":0.04,
+ "model_selection":"nested constant and linear net drive. Prefer simpler fit if improvement under 1 image pixel RMSE. No extrapolation after impact. Fit only, no holdout.",
+ "geometry":"fixed CAD and hand-labelled exterior mask, independent landmark camera alignment, report original pixel error and IoU, do not optimize CAD to clip 04."
+}

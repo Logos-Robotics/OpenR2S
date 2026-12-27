@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openr2s"
+version = "0.1.0"
+description = "Real-to-simulation experiments with typed operations, parameter fitting and robot replay"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "ASSETS.md"]
+dependencies = ["numpy>=1.26,<3", "scipy>=1.11", "opencv-python-headless>=4.9", "Pillow>=10", "imageio-ffmpeg>=0.5"]
+
+[project.optional-dependencies]
+rigid = ["mujoco==4.2.0", "trimesh>=4"]
+surface = ["scikit-image>=0.22"]
+vision = ["onnxruntime>=1.17", "tokenizers>=0.15", "requests>=2.31", "beautifulsoup4>=4.12"]
+render = ["bpy>=4.3,<4.4", "PyMCubes>=0.1.6", "numpy>=1.26,<2", "opencv-python-headless<4.12"]
+fluid = ["genesis-world==1.6.0", "scikit-image>=0.22"]
+[project.scripts]
+openr2s = "openr2s.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["openr2s*", "rsi_fluid*", "toolbox*", "recipes*"]
+namespaces = true
+
+[tool.setuptools.package-data]
+rsi_fluid = ["examples/*/*"]
+toolbox = ["docs/*.json","docs/soft_profiles/*.json","src/*/*.py","tools/*.py"]
+recipes = ["objects/*/*.py", "objects/*/*.c", "objects/*/*.json", "objects/*/*.csv"]

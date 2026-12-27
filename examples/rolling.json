@@ -1,0 +1,10 @@
+{
+  "object": "rolling toy",
+  "source": "camera",
+  "pixels_per_metre": 1200,
+  "marker": "green",
+  "trials": [
+    {"role": "fit", "video": "run-a.mp4", "v0_m_s": 0.11},
+    {"role": "holdout", "video": "run-b.mp4", "v0_m_s": 0.20}
+  ]
+}

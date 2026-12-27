@@ -1,0 +1,6 @@
+{
+ "version":"FD-04", "scale":32, "length_mm":133.75, "body_width_mm":55,
+ "wheelbase_mm":79.4, "track_mm":45.625, "tire_radius_mm":10.65, "tire_width_mm":8.15,
+ "hatch_open_deg":43, "lamp_open_deg":27, "mass_kg":0.135,
+ "comment":"Body length excludes number plates, mirrors and wing. Design envelope based on E-FD3S. Tire dimensions are estimates. Positive X is the nose, Y left, Z up. CAD in mm, GLB in m."
+}

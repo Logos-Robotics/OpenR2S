@@ -1,0 +1,13 @@
+[
+  {
+    "id": "mass",
+    "op": "mass_integrate",
+    "inputs": {
+      "centers_m": [[-0.025, 0, 0], [0.025, 0, 0]],
+      "sizes_m": [[0.05, 0.04, 0.02], [0.05, 0.04, 0.02]],
+      "density_kg_m3": [1000, 500],
+      "disjoint_cells": true,
+      "evidence": "Two non-overlapping synthetic blocks with assumed uniform densities."
+    }
+  }
+]

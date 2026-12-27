@@ -1,0 +1,8 @@
+{
+  "train": ["take01"],
+  "holdout": ["take02"],
+  "weights": "weights",
+  "videos": {"take01": {"file": "take01.mp4"}},
+  "facts": {},
+  "network": false
+}

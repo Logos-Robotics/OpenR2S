@@ -1,0 +1,95 @@
+![OpenR2S concept illustration of a robot arm and a digital object](docs/images/openr2s.png)
+
+[简体中文](README.md) · **English**　｜　[Quickstart](#quickstart) · [Use your own data](#use-your-own-data) · [Simulation and rendering](#simulation-and-rendering) · [Apache-2.0](LICENSE)
+
+# OpenR2S
+
+**Build editable physics models from real interactions, replay recorded motions and design new robot tasks in simulation.**
+
+OpenR2S is a real-to-simulation toolkit for robotic manipulation. Video tracking, geometry construction, physical parameter identification and robot replay are separate modules. Start with a recording or bring your own object model, calibration data or robot trajectory.
+
+![OpenR2S workflow from video observations and reference lookup to modelling, parameter identification and robot simulation](docs/images/workflow-en.svg)
+
+- **Build an object.** Use keyframes, measurements and public references to identify parts and how they connect. Edit the visual mesh, collision shapes and joints independently.
+- **Identify physical parameters.** Fit a model to observable quantities such as displacement, deformation or liquid level. Inspect the drive, fitted parameters and per-frame errors to find where the simulation diverges from the recording.
+- **Try a different action.** Freeze the object parameters, then change the grasp, trajectory or environment. Replay a motion with one or two PiPER arms and check joint limits, speeds and end-effector poses.
+
+## Quickstart
+
+Use Linux and Python 3.11 or later. Run the following commands from the repository root. The first run uses only a CPU and needs no camera, robot or pretrained weights.
+
+~~~bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+
+python -m openr2s demo --out runs/demo
+python -m openr2s verify runs/demo
+~~~
+
+`demo` generates two synthetic videos, estimates motion parameters from the first and checks the prediction on the second. Open `runs/demo/track-2.csv` to compare observations, predictions and a constant-speed baseline frame by frame.
+
+| Output | Contents |
+| --- | --- |
+| `case.json` | Input videos, scale, initial conditions and data split |
+| `parameters.json` | Parameters saved after fitting |
+| `track-*.csv` and `metrics.json` | Per-frame trajectories and per-clip errors |
+| `manifest.json` | File inventory and digests used by `verify` |
+
+Use a fresh output directory for each run. `verify` checks file integrity. Assess the physical model against independent observations.
+
+## Use your own data
+
+### 1. Define the drive and the prediction target
+
+Decide what is known at the start, what drives the interaction and what the model must predict. For example, a prescribed container tilt can drive a prediction of liquid height. Reserve subsequent measurements of the liquid level for scoring.
+
+Preserve timestamps and record the scale, coordinate frames and units. Keep all views, crops and transcodes of the same physical event in one split. Hold out separate interactions for validation.
+
+### 2. Choose an input
+
+| Available data | Where to start |
+| --- | --- |
+| Raw video and object information | Prepare modelling clips and local vision weights using the [semantic configuration](examples/semantic.json). Review the classification manually. Online lookup is off by default |
+| Calibrated side-view recordings | Fill in video paths, pixels per metre and initial speeds in the [rolling template](examples/rolling.json), then run `fit` |
+| Geometry, trajectories or measurement arrays | Choose operations from the [catalog](toolbox/docs/toolbox_capabilities.json) and pass inputs and intermediate results through a JSON task graph |
+
+The `fit` command currently handles planar rolling under a fixed camera. Record two distinct releases with motion toward image right and one visible green marker in each frame. Place the configuration and recordings in `data/`, replace the template values with measurements, then run the following commands.
+
+~~~bash
+python -m openr2s fit data/rolling.json --out runs/rolling
+python -m openr2s verify runs/rolling
+~~~
+
+### 3. Extend the pipeline
+
+For a different mechanism or material, choose a model for the motion and identify the quantities to track. Run `python -m openr2s catalog` to list operations. Use the [task graph template](examples/mass.json) to connect steps or adapt the [object recipes](recipes/objects) to add geometry, constraints and drives. Save the graph as `data/plan.json` and run it from the project root.
+
+~~~bash
+python -m openr2s graph data/plan.json --out runs/plan
+~~~
+
+The [pipeline guide](docs/pipeline.md) covers data splits, reference checks, parameter search, controls and model freezing.
+
+## Simulation and rendering
+
+Install only the extras your workflow needs. For rigid bodies, run `python -m pip install -e '.[rigid]'`. Use separate environments for Genesis and Blender.
+
+| Extra | Purpose | Dependencies or external inputs |
+| --- | --- | --- |
+| `vision` | Local classification and optional public reference search | Matching ONNX weights, tokenizer and preprocessing configuration |
+| `rigid` | Rigid contact, joints and mesh processing | MuJoCo 4.2.0 |
+| `fluid` and `surface` | Sealed-vessel simulation and liquid surface reconstruction | Genesis 1.6.0 and compatible PyTorch, or saved particle states |
+| `render` | Scene construction and film rendering | Blender 4.3, `rigid`, scene assets, robot meshes and fonts |
+
+[PiPER trajectory checks](docs/reproduction.md#piper-trajectories) require a compatible V100 URDF. The trajectories are for simulation. Hardware deployment requires separate collision, torque and grasp validation.
+
+The video workflow follows **real interaction → simulated environment → robot replay → new robot task**. The `assemble` command combines four prepared clips and writes a chapter index. See the [simulation and rendering guide](docs/reproduction.md) for scene setup, asset requirements and rendering commands.
+
+## Contributing
+
+Contributions to tracking, object modelling and simulation backends are welcome. Read the [contribution guide](CONTRIBUTING.md) and include units, assumptions and reproducible checks with each change.
+
+## License
+
+OpenR2S first-party code is licensed under the [Apache License 2.0](LICENSE). Check permissions separately for sample data, images, videos and model assets. Third-party dependencies retain their own licenses.
