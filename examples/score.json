@@ -1,0 +1,27 @@
+[
+  {
+    "id": "a",
+    "op": "sim_pybullet"
+  },
+  {
+    "id": "b",
+    "op": "sim_warp"
+  },
+  {
+    "id": "check",
+    "op": "sim_score",
+    "inputs": {
+      "observations": {
+        "$data": "observations"
+      },
+      "runs": [
+        {
+          "$ref": "a/dest"
+        },
+        {
+          "$ref": "b/dest"
+        }
+      ]
+    }
+  }
+]

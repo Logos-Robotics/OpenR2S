@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openr2s"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "Real-to-simulation experiments with typed operations, parameter fitting and robot replay"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -14,6 +14,7 @@ dependencies = ["numpy>=1.26,<3", "scipy>=1.11", "opencv-python-headless>=4.9", 
 
 [project.optional-dependencies]
 rigid = ["mujoco==4.2.0", "trimesh>=4"]
+rsi = ["torch>=2.4", "numba>=0.60"]
 surface = ["scikit-image>=0.22"]
 vision = ["onnxruntime>=1.17", "tokenizers>=0.15", "requests>=2.31", "beautifulsoup4>=4.12"]
 render = ["bpy>=4.3,<4.4", "PyMCubes>=0.1.6", "numpy>=1.26,<2", "opencv-python-headless<4.12"]

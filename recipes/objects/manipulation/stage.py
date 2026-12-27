@@ -1,13 +1,8 @@
 from paths import *
-import cv2 as cv, ctypes as C
+import cv2 as cv
 from functools import lru_cache
 cv.setNumThreads(1)
-class Mesh(C.Structure):
- _fields_=[('v',C.c_void_p),('f',C.c_void_p),('n',C.c_int),('m',C.c_int),('kind',C.c_int),('rgb',C.c_float*3),('T',C.c_float*12)]
-import os
-lib=C.CDLL(str(Path(os.environ.get('OPENR2S_BUILD','build'))/('draw.dll' if os.name=='nt' else 'draw.so')))
-lib.image.argtypes=[C.POINTER(Mesh),C.c_int,C.c_int,C.c_int,C.c_float,C.c_void_p,C.c_void_p,C.c_void_p,C.c_void_p,C.c_int]
-lib.image.restype=None
+from raster import draw as raster_draw, camera, background
 @lru_cache(None)
 def texture():
  return np.ascontiguousarray(np.vstack([cv.resize(cv.imread(str(old(i)/'assets'/s)),(1536,864),interpolation=cv.INTER_AREA)[:,:,::-1] for i,s in [(3,'wrap.png'),(3,'top.png'),(2,'sleeve.png')]]))
@@ -194,10 +189,6 @@ def stage(i,ch,j):
    pt=arms[0][1] if d['pad'] else np.array([-222,0,65])
    G+=[box(pt+[17,0,-4],[8,42,14],'CF7554'),box(pt+[5,0,-9],[23,18,11],'384A54')]
  return d,arms,G
-def camera(yaw,elev,target):
- a,b=np.deg2rad([yaw,elev])
- c=np.array([[cos(a),sin(a),0],[-sin(a)*sin(b),cos(a)*sin(b),cos(b)],[sin(a)*cos(b),-cos(a)*cos(b),sin(b)]])
- return np.ascontiguousarray(np.c_[c,-c@np.array(target)],'f')
 def view(i,ch,j,d,wide):
  new=ch==4;t=j/30
  if wide and ch>=3:
@@ -223,26 +214,8 @@ def view(i,ch,j,d,wide):
  if not new:return (-8,31,[0,0,170],671)
  if 6<t<11:return (-33,21,[0,246,196],962)
  return (23,22,[0,d['pos'][1],d['pos'][2]+88],720)
-@lru_cache(16)
-def background(w,h):
- y,x=np.mgrid[0:h,0:w].astype('f')
- v=206+16*y/h-26*((x/w-.53)**2+(y/h-.57)**2)
- return np.stack([v-5,v+1,v+4,x*0],axis=-1).astype('uint8')
 def draw(groups,key,w,h,i=0,aa=1.0):
- W,H=[int(round(t*aa/4))*4 for t in [w,h]]
- img=background(W,H).copy();cam=camera(*key[:3]);px=W/key[3]
- shadow=np.zeros((H//4,W//4),'uint8')
- mesh=(Mesh*len(groups))()
- for k,(v,f,c,t,m) in enumerate(groups):
-  mesh[k]=Mesh(v.ctypes.data,f.ctypes.data,len(v),len(f),t,(C.c_float*3)(*c),(C.c_float*12)(*m[:3].ravel()))
- lib.image(mesh,len(mesh),W,H,px,cam.ctypes.data,img.ctypes.data,texture().ctypes.data,shadow.ctypes.data,i==2)
- size=max(1,min(int(px*2),15))
- shadow=cv.dilate(shadow,cv.getStructuringElement(cv.MORPH_ELLIPSE,(2*size+1,2*size+1)))
- s=cv.GaussianBlur(shadow,(0,0),min(19,max(1.,px*4.8)))
- sh=cv.resize(s,(W,H));sh[img[:,:,3]>0]=0
- shade=cv.cvtColor(cv.convertScaleAbs(sh,alpha=.16),cv.COLOR_GRAY2RGB)
- rgb=cv.subtract(img[:,:,:3],shade)
- return cv.resize(rgb,(w,h),interpolation=cv.INTER_AREA) if W!=w or H!=h else rgb
+ return raster_draw(groups,key,w,h,i,aa,texture())
 def still(i,ch,j,w=664,h=548,aa=1.):
  d,arms,g=stage(i,ch,j)
  frames=[]

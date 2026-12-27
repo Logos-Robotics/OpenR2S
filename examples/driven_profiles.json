@@ -1,0 +1,10 @@
+{
+ "driven_strand":{
+  "sim_mujoco":[{"bend":0.003,"friction":1.2},{"bend":0.012,"friction":1.6}],
+  "sim_pybullet":[{"friction":0.8},{"friction":1.6}]
+ },
+ "driven_solid":{
+  "sim_sofa":[{"young":5800},{"young":19000}],
+  "sim_mujoco":[{"young":26000,"grip_s":0.010},{"young":40000,"grip_s":0.0075}]
+ }
+}

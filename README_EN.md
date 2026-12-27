@@ -4,6 +4,16 @@
 
 # OpenR2S
 
+[RSI evaluation and replay](docs/review.md) re-scores sealed 3D predictions across solver revisions and checks individual interactions for regressions before explicit selection or rollback.
+
+[Agent experiments](docs/agent-experiments.md) share one registry for algorithms, engines and trusted local extensions. Submit a task graph, compare matched validation rounds and explicitly freeze or roll back a configuration.
+
+[Scene coverage](docs/scenes.md) includes joints, pinch, tetrahedral FEM, coupled impact, rods, cloth, grain piles and shallow waves. Use `python -m openr2s coverage` to inspect scope and runtime gaps.
+
+[Optional simulation engines](docs/engines.md) include Newton, Warp, Taichi, SAPIEN PhysX and USD Physics export. The standalone Isaac Sim entry point awaits runtime validation.
+
+[V7 production rendering and regression checks](docs/fidelity.md) support matched previews and Cycles output, with an optional external V2 pendant FEM adapter. The original film commands retain their behavior.
+
 **Build editable physics models from real interactions, replay recorded motions and design new robot tasks in simulation.**
 
 OpenR2S is a real-to-simulation toolkit for robotic manipulation. Video tracking, geometry construction, physical parameter identification and robot replay are separate modules. Start with a recording or bring your own object model, calibration data or robot trajectory.

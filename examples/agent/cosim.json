@@ -1,0 +1,91 @@
+{
+  "hypothesis": "Test reaction feedback between a tetrahedral core and a particle surface",
+  "steps": [
+    {
+      "id": "route",
+      "op": "sim_route",
+      "inputs": {
+        "needs": [
+          "driven_solid"
+        ]
+      }
+    },
+    {
+      "id": "predict",
+      "op": "sim_cosim",
+      "inputs": {
+        "scene": {
+          "$data": "scene"
+        },
+        "route": {
+          "$ref": "route/dest"
+        },
+        "device": "2",
+        "young": 19000,
+        "core": "sofa",
+        "skin": "warp",
+        "mode": "two_way"
+      }
+    },
+    {
+      "id": "forecast",
+      "op": "last_surface",
+      "inputs": {
+        "track": {
+          "$ref": "predict/prediction"
+        }
+      }
+    },
+    {
+      "id": "obs",
+      "op": "last_surface",
+      "inputs": {
+        "track": {
+          "$data": "observed"
+        }
+      },
+      "stage": "score"
+    },
+    {
+      "id": "shape",
+      "op": "cloud_distance",
+      "inputs": {
+        "reference_m": {
+          "$ref": "obs/cloud"
+        },
+        "estimate_m": {
+          "$ref": "forecast/cloud"
+        }
+      },
+      "stage": "score"
+    },
+    {
+      "id": "tracks",
+      "op": "sim_score",
+      "inputs": {
+        "metric": "material_points",
+        "runs": [
+          {
+            "$ref": "predict/dest"
+          }
+        ],
+        "observations": {
+          "$data": "observed"
+        }
+      },
+      "stage": "score"
+    }
+  ],
+  "metrics": {
+    "epe": {
+      "ref": "tracks/metrics/scores/0/epe_mm",
+      "unit": "mm",
+      "direction": "min"
+    },
+    "shape": {
+      "ref": "shape/chamfer_mean_m",
+      "unit": "m",
+      "direction": "min"
+    }
+  }
+}

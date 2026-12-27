@@ -1,5 +1,7 @@
 # From a recording to a new interaction
 
+For custom experiments, see [the agent workflow](agent-experiments.md) and `python -m openr2s lab --help`.
+
 OpenR2S has two levels. The command line runs bounded experiments. The object recipes retain the project-specific observations, parameterizations and renderers that produced the original four demonstrations. Combining them for a new object takes modelling work.
 
 ## 1. State the claim before looking at the answer

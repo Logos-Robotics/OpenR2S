@@ -1,0 +1,9 @@
+[
+  {"id":"route","op":"sim_route","inputs":{"needs":["driven_solid"],"device":"2"}},
+  {"id":"base","op":"sim_warp","inputs":{"task":"driven_solid","device":"2","route":{"$ref":"route/dest"},"scene":{"$data":"scene"},"samples":192,"k":16,"material":"linear","contact":"gaussian"}},
+  {"id":"coarse","op":"sim_warp","inputs":{"task":"driven_solid","device":"2","route":{"$ref":"route/dest"},"scene":{"$data":"scene"},"samples":96,"k":16,"material":"linear","contact":"gaussian"}},
+  {"id":"hard","op":"sim_warp","inputs":{"task":"driven_solid","device":"2","route":{"$ref":"route/dest"},"scene":{"$data":"scene"},"samples":192,"k":16,"material":"hardening","contact":"gaussian"}},
+  {"id":"compact","op":"sim_warp","inputs":{"task":"driven_solid","device":"2","route":{"$ref":"route/dest"},"scene":{"$data":"scene"},"samples":192,"k":16,"material":"linear","contact":"compact"}},
+  {"id":"delta","op":"sim_compare","inputs":{"metric":"material_points","runs":[{"$ref":"base/dest"},{"$ref":"coarse/dest"},{"$ref":"hard/dest"},{"$ref":"compact/dest"}]}},
+  {"id":"score","op":"sim_score","inputs":{"metric":"material_points","observations":{"$data":"target"},"runs":[{"$ref":"base/dest"},{"$ref":"coarse/dest"},{"$ref":"hard/dest"},{"$ref":"compact/dest"}]}}
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "solve",
+    "op": "plush_fem",
+    "inputs": {
+      "mesh": {"$data": "mesh"},
+      "original": {"$data": "original"},
+      "device": "2"
+    }
+  },
+  {
+    "id": "evaluate",
+    "op": "fidelity_trial",
+    "inputs": {
+      "obj": "plush",
+      "source": {"$ref": "solve/dest"},
+      "baseline": {"$data": "approved"},
+      "reference": {"$data": "approved"},
+      "old_cache": {"$data": "old_cache"},
+      "new_cache": {"$ref": "solve/cache_dir"},
+      "frames": [25, 73, 122, 167, 200],
+      "purpose": "final",
+      "device": "3"
+    }
+  }
+]

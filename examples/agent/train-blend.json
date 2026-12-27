@@ -1,0 +1,32 @@
+[
+  {
+    "id": "fit0",
+    "op": "learn_blend",
+    "inputs": {
+      "first": {
+        "$data": "first0"
+      },
+      "second": {
+        "$data": "second0"
+      },
+      "target": {
+        "$data": "target0"
+      }
+    }
+  },
+  {
+    "id": "fit1",
+    "op": "learn_blend",
+    "inputs": {
+      "first": {
+        "$data": "first1"
+      },
+      "second": {
+        "$data": "second1"
+      },
+      "target": {
+        "$data": "target1"
+      }
+    }
+  }
+]

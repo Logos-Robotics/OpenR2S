@@ -15,6 +15,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e .
-      - run: python -m unittest -v tests.test_pipeline rsi_fluid.tests
+      - run: python -m unittest -v tests.test_pipeline tests.test_fidelity tests.test_shark tests.test_engines tests.test_scenes tests.test_lab tests.test_gpu_study tests.test_interactions tests.test_cosim tests.test_judgement rsi_fluid.tests
       - run: python -m openr2s demo --out work/demo
       - run: python -m openr2s verify work/demo

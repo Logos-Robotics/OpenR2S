@@ -1,0 +1,123 @@
+{
+  "hypothesis": "Reconstruct friction from synthetic training positions and compare two independent rigid solvers on a different initial velocity.",
+  "steps": [
+    {
+      "id": "fit",
+      "op": "free_slide_friction",
+      "inputs": {
+        "time_s": [
+          0,
+          0.02,
+          0.04,
+          0.06,
+          0.08,
+          0.1,
+          0.12,
+          0.14,
+          0.16,
+          0.18,
+          0.2,
+          0.22
+        ],
+        "xy_m": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01937216,
+            0
+          ],
+          [
+            0.037488640000000004,
+            0
+          ],
+          [
+            0.05434944,
+            0
+          ],
+          [
+            0.06995456,
+            0
+          ],
+          [
+            0.084304,
+            0
+          ],
+          [
+            0.09739776,
+            0
+          ],
+          [
+            0.10923584,
+            0
+          ],
+          [
+            0.11981823999999999,
+            0
+          ],
+          [
+            0.12914496,
+            0
+          ],
+          [
+            0.137216,
+            0
+          ],
+          [
+            0.14403136,
+            0
+          ]
+        ],
+        "unforced_level_translation": true,
+        "evidence": "Synthetic level unforced translation before stopping, SI"
+      }
+    },
+    {
+      "id": "physx",
+      "op": "sim_physx",
+      "inputs": {
+        "task": "slide",
+        "device": "cpu",
+        "vx": 1.3,
+        "friction": {
+          "$ref": "fit/friction"
+        }
+      }
+    },
+    {
+      "id": "newton",
+      "op": "sim_newton",
+      "inputs": {
+        "task": "slide",
+        "device": "2",
+        "vx": 1.3,
+        "friction": {
+          "$ref": "fit/friction"
+        }
+      }
+    },
+    {
+      "id": "comparison",
+      "op": "sim_compare",
+      "stage": "score",
+      "inputs": {
+        "runs": [
+          {
+            "$ref": "physx/dest"
+          },
+          {
+            "$ref": "newton/dest"
+          }
+        ]
+      }
+    }
+  ],
+  "metrics": {
+    "difference": {
+      "ref": "comparison/metrics/runs/1/position_rmse_m",
+      "unit": "m",
+      "direction": "min"
+    }
+  }
+}

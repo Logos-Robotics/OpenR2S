@@ -1,11 +1,13 @@
 """V6 multibody asset compiler. SI output. Generate parametric rest mesh then independently bake the drive."""
-from batch import *
-os.environ['BLENDER_USER_RESOURCES']=str(R/'blender')
+if not globals().get('scene_only'):
+ from batch import *
+ os.environ['BLENDER_USER_RESOURCES']=str(R/'blender')
 
 import bpy,numpy as np
 from mathutils import Vector
 from math import pi,cos,sin,exp,sqrt
-from scipy.interpolate import CubicSpline,PchipInterpolator
+if not globals().get('scene_only'):
+ from scipy.interpolate import CubicSpline,PchipInterpolator
 sceneid=['','','Water','Tissue','Shark'][num]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene;sc.unit_settings.system='METRIC';sc.unit_settings.length_unit='MILLIMETERS';sc.render.fps=30
@@ -96,5 +98,5 @@ def save(name):
  sc.render.filepath='//'+name+'_';bpy.ops.object.select_all(action='DESELECT')
  bpy.ops.wm.save_as_mainfile(filepath=str(A/(name+'.blend')),compress=True)
 quick='draft' in sys.argv
-if __name__=='__main__':
+if __name__=='__main__' or globals().get('scene_only'):
  exec(compile((HERE/('asset%d.py'%num)).read_text(encoding='utf8'),'asset%d.py'%num,'exec'))

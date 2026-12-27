@@ -70,14 +70,14 @@ lobe('Dorsal fin',[[-1,0,113,54,25],[0,0,132,56,24],[9,1,155,45,21],[25,3,183,33
 lobe('Caudal fin',[[247,0,7,.1,.1],[243,0,10,12,6],[228,0,23,22,12],[210,0,51,27,16],[204,0,74,25,19],[213,0,105,31,17],[231,0,131,29,14],[250,0,151,22,11],[264,0,164,11,6],[270,0,167,.08,.1]],[1,0,0],[0,1,0])
 exec((HERE/'velour.py').read_text(encoding='utf8'))
 look=studio([-12,0,87],623,[-.84,-1,.24],1.55,'AC9E93')
-render('front',quick)
-if not quick:
+if not globals().get('scene_only'):render('front',quick)
+if not quick and not globals().get('scene_only'):
  save('Shark');save_glb('Shark')
  for name,view in [('side',[0,-1,0]),('top',[0,-.001,1]),('face',[-1,-.38,.1])]:
   look(view,[0,0,94]);render(name)
 # Visualise the belly-up initial condition above the support; the root and dorsal fin are not part of the mode.
 main.rotation_euler[0]=pi;main.location.z=.220
-look([-.86,-1,1.13],[-9,0,130]);render('belly',quick)
+if not globals().get('scene_only'):look([-.86,-1,1.13],[-9,0,130]);render('belly',quick)
 def bend(o,a,q):
  x,y,z=a.T.copy();start=30.;length=167.
  distance=np.maximum(x-start,0)
@@ -93,5 +93,6 @@ def bend(o,a,q):
  a[:,0]=x-distance+X+dz*np.sin(theta);a[:,1]=dy
  a[:,2]=73+Z+dz*np.cos(theta)
  return a
-exec((HERE/'morph.py').read_text(encoding='utf8'))
-bake_mode(bend,[-.10,.125,.25,.375,.50,.625,.75,.875,1.],[0,0,178],654,[-.29,-1,.66])
+if not globals().get('scene_only'):
+ exec((HERE/'morph.py').read_text(encoding='utf8'))
+ bake_mode(bend,[-.10,.125,.25,.375,.50,.625,.75,.875,1.],[0,0,178],654,[-.29,-1,.66])

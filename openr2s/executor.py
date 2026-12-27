@@ -54,8 +54,8 @@ def check_paths(x):
     if isinstance(x,Artifact) and not Path(x).exists():
         raise ValueError('registered artifact missing')
 
-def step(node,folder,outputs,assets,defaults):
-    op=node['op']
+def native_step(node,folder,outputs,assets,defaults):
+    op=node["op"]
     spec=OPS[op]
     inputs=dict(node.get('inputs',{}))
     if op in defaults and node.get('auto',True):
@@ -129,7 +129,9 @@ def step(node,folder,outputs,assets,defaults):
         state='needs_evidence' if status=='needs_evidence' else 'rejected'
     return dict(state=state,value=result,receipt=sha256_file(folder/'receipt.json'))
 
-def run(plan,root,assets=None,defaults=None):
+def run(plan,root,assets=None,defaults=None,*,registry=None,score_assets=None):
+    from .registry import build
+    if registry is None: registry=build()
     if not isinstance(plan,list) or len(plan)>100:
         raise ValueError('expected a list of at most 100 steps')
     root.mkdir(parents=True,exist_ok=False)
@@ -143,7 +145,8 @@ def run(plan,root,assets=None,defaults=None):
     outputs={}
     results={}
     while pending:
-        ready=[k for k,n in pending.items() if not set(refs(n.get('inputs',{}))).intersection(pending)]
+        modeling=score_assets is not None and any(n.get("stage")!="score" for n in pending.values())
+        ready=[k for k,n in pending.items() if (not modeling or n.get("stage")!="score") and not set(refs(n.get('inputs',{}))).intersection(pending)]
         if not ready:
             for k,n in pending.items():
                 results[k]=dict(op=n['op'],state='blocked',reason='cyclic dependency',dependencies=sorted(set(refs(n))))
@@ -155,13 +158,18 @@ def run(plan,root,assets=None,defaults=None):
             blocked=sorted(set(refs(node))-outputs.keys())
             if blocked:
                 info=dict(state='blocked',dependencies=blocked,reason='upstream missing or rejected')
-            elif node['op'] not in OPS:
+            elif node['op'] not in registry:
                 info=dict(state='unknown_tool')
             else:
                 try:
-                    info=step(node,folder,outputs,assets or {},defaults or {})
-                except (ValueError,KeyError,TypeError,RuntimeError,IndexError,OSError,subprocess.TimeoutExpired) as exc:
-                    info=dict(state='error',reason=str(exc)[:600])
+                    handles=assets or {}
+                    if node.get("stage")=="score" and score_assets is not None:
+                        handles={**handles,**score_assets}
+                    info=registry[node["op"]].invoke(node,folder,outputs,handles,defaults or {})
+                except (ValueError,KeyError,TypeError,RuntimeError,IndexError,OSError,subprocess.SubprocessError) as exc:
+                    if str(exc).startswith('missing registered data '):
+                        info=dict(state='missing_inputs',missing=[str(exc)])
+                    else:info=dict(state='error',reason=str(exc)[:600])
             results[k]=dict(op=node['op'],**info)
             if info['state']=='executed':
                 outputs[k]=info['value']

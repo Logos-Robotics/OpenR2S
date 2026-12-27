@@ -1,0 +1,16 @@
+[
+  {"id":"xpbd","op":"sim_newton"},
+  {"id":"warp","op":"sim_warp"},
+  {"id":"taichi","op":"sim_taichi"},
+  {"id":"physx","op":"sim_physx"},
+  {"id":"gravity","op":"sim_warp","inputs":{"task":"fit_gravity","source":{"$ref":"xpbd/dest"}}},
+  {"id":"dropErrors","op":"sim_compare","inputs":{"runs":[{"$ref":"xpbd/dest"},{"$ref":"warp/dest"},{"$ref":"taichi/dest"},{"$ref":"physx/dest"}]}},
+  {"id":"boxA","op":"sim_newton","inputs":{"task":"slide"}},
+  {"id":"boxB","op":"sim_physx","inputs":{"task":"slide"}},
+  {"id":"slideErrors","op":"sim_compare","inputs":{"runs":[{"$ref":"boxA/dest"},{"$ref":"boxB/dest"}]}},
+  {"id":"scene","op":"sim_usd","inputs":{"task":"slide"}},
+  {"id":"elastic","op":"sim_taichi","inputs":{"task":"mpm"}},
+  {"id":"pushA","op":"sim_newton","inputs":{"task":"push","drive":[[0,-0.1],[0.6,0.05]]}},
+  {"id":"pushB","op":"sim_physx","inputs":{"task":"push","drive":[[0,-0.1],[0.6,0.05]]}},
+  {"id":"pushErrors","op":"sim_compare","inputs":{"runs":[{"$ref":"pushA/dest"},{"$ref":"pushB/dest"}]}}
+]

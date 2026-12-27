@@ -1,0 +1,8 @@
+[
+  {"id":"route","op":"sim_route","inputs":{"needs":["driven_strand"],"device":"cpu"}},
+  {"id":"mujoco","op":"sim_mujoco","inputs":{"task":"driven_strand","scene":{"$data":"scene"},"route":{"$ref":"route/dest"}}},
+  {"id":"pybullet","op":"sim_pybullet","inputs":{"task":"driven_strand","scene":{"$data":"scene"},"route":{"$ref":"route/dest"}}},
+  {"id":"compare","op":"sim_compare","inputs":{"metric":"material_points","runs":[{"$ref":"mujoco/dest"},{"$ref":"pybullet/dest"}]}},
+  {"id":"mujocoScore","op":"sim_score","inputs":{"metric":"material_points","runs":[{"$ref":"mujoco/dest"}],"observations":{"$data":"target"}}},
+  {"id":"pybulletScore","op":"sim_score","inputs":{"metric":"material_points","runs":[{"$ref":"pybullet/dest"}],"observations":{"$data":"target"}}}
+]

@@ -1,0 +1,7 @@
+[
+  {"id":"mesh","op":"shark_mesh","inputs":{"pitch_mm":11}},
+  {"id":"settle","op":"shark_support","inputs":{
+    "source":{"$ref":"mesh/dest"},"device":"3","render":"last",
+    "roll_deg":25.0,"hz":1920,"stiffness":18000,"dashpot":550
+  }}
+]

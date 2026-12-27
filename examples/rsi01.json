@@ -1,0 +1,31 @@
+{
+  "001-rope": {
+    "k": 14,
+    "radius": 0.025,
+    "retention": 0.91,
+    "stiffness": 0.38,
+    "blend": 0.0
+  },
+  "096-octopus": {
+    "k": 24,
+    "radius": 0.012,
+    "retention": 0.63,
+    "stiffness": 0.86,
+    "blend": 0.45,
+    "r": 0.065,
+    "decay": 0.35,
+    "opening": 0.0,
+    "regularity": 0.0
+  },
+  "102-stress-ball": {
+    "k": 24,
+    "radius": 0.012,
+    "retention": 0.91,
+    "stiffness": 0.86,
+    "blend": 0.45,
+    "r": 0.035,
+    "decay": 0.35,
+    "opening": 0.0,
+    "regularity": 0.75
+  }
+}

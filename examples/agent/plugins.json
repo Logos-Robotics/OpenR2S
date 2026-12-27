@@ -1,0 +1,32 @@
+[
+  {
+    "op": "contact_scale",
+    "description": "Estimate contact length from local initial point spacing",
+    "required": {
+      "scene": "artifact"
+    },
+    "optional": {
+      "factor": "number"
+    },
+    "outputs": {
+      "radius": "number",
+      "spacing_m": "number"
+    },
+    "units": "m",
+    "preconditions": "Sealed interaction scene in SI units",
+    "source": "contact_scale.py"
+  },
+  {
+    "op": "last_surface",
+    "description": "Extract final frame of an ordered 3D trajectory",
+    "required": {
+      "track": "artifact"
+    },
+    "outputs": {
+      "cloud": "artifact"
+    },
+    "units": "m",
+    "preconditions": "xyz array in a registered NPZ",
+    "source": "last_surface.py"
+  }
+]

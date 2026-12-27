@@ -1,0 +1,80 @@
+[
+  {
+    "id": "route",
+    "op": "sim_route",
+    "inputs": {
+      "needs": [
+        "driven_solid"
+      ]
+    }
+  },
+  {
+    "id": "warp",
+    "op": "sim_warp",
+    "inputs": {
+      "task": "driven_solid",
+      "device": "2",
+      "route": {
+        "$ref": "route/dest"
+      },
+      "scene": {
+        "$data": "scene"
+      },
+      "samples": 128,
+      "k": 12,
+      "material": "hardening",
+      "contact": "compact"
+    }
+  },
+  {
+    "id": "taichi",
+    "op": "sim_taichi",
+    "inputs": {
+      "task": "driven_solid",
+      "device": "3",
+      "route": {
+        "$ref": "route/dest"
+      },
+      "scene": {
+        "$data": "scene"
+      },
+      "samples": 192,
+      "k": 18,
+      "material": "linear",
+      "contact": "gaussian"
+    }
+  },
+  {
+    "id": "ensemble",
+    "op": "sim_blend",
+    "inputs": {
+      "runs": [
+        {
+          "$ref": "warp/dest"
+        },
+        {
+          "$ref": "taichi/dest"
+        }
+      ],
+      "weights": [
+        0.45,
+        0.55
+      ]
+    }
+  },
+  {
+    "id": "score",
+    "op": "sim_score",
+    "inputs": {
+      "runs": [
+        {
+          "$ref": "ensemble/dest"
+        }
+      ],
+      "metric": "material_points",
+      "observations": {
+        "$data": "target"
+      }
+    }
+  }
+]
