@@ -26,6 +26,12 @@ include = ["openr2s*", "rsi_fluid*", "toolbox*", "recipes*"]
 namespaces = true
 
 [tool.setuptools.package-data]
+openr2s = ["prompts/*.md"]
 rsi_fluid = ["examples/*/*"]
 toolbox = ["docs/*.json","docs/soft_profiles/*.json","src/*/*.py","tools/*.py"]
 recipes = ["objects/*/*.py", "objects/*/*.c", "objects/*/*.json", "objects/*/*.csv"]
+
+[tool.setuptools.data-files]
+"share/openr2s/skills/openr2s" = [".agents/skills/openr2s/SKILL.md"]
+"share/openr2s/skills/openr2s/agents" = [".agents/skills/openr2s/agents/openai.yaml"]
+"share/openr2s/skills/openr2s/references" = [".agents/skills/openr2s/references/physics.md"]

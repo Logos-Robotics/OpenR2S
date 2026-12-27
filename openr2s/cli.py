@@ -28,7 +28,15 @@ def main():
         p.add_argument("--out", required=True, type=Path)
     sub.add_parser("verify", help="Check a sealed result directory").add_argument("folder", type=Path)
     sub.add_parser("catalog", help="List the graph operations")
+    prompt = sub.add_parser("prompt", help="Print an editable task brief for a local agent")
+    prompt.add_argument("--lang", choices=("zh", "en"), default="zh",
+                        help="Template language (default: zh)")
     args = parser.parse_args()
+    if args.cmd == "prompt":
+        from importlib.resources import files
+        template = files("openr2s").joinpath("prompts", f"{args.lang}.md")
+        print(template.read_text(encoding="utf-8"), end="")
+        return
     if args.cmd=="verify":
         print("Verified files:", verify(args.folder.resolve()))
         return

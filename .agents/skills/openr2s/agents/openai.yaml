@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenR2S"
+  short_description: "Model real interactions and validate robot simulations"
+  default_prompt: "Use $openr2s to inspect my recordings, identify the measurable physics, and build a verified simulation."

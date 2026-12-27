@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -17,6 +19,28 @@ class Pipeline(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
+
+    def test_prompt_is_offline_template(self):
+        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")
+
+        def invoke(*args):
+            return subprocess.run(
+                [sys.executable, "-m", "openr2s", "prompt", *args],
+                cwd=self.folder, env=env, capture_output=True, encoding="utf-8",
+            )
+
+        templates = {}
+        for lang in ("zh", "en"):
+            expected = (ROOT / "openr2s/prompts" / f"{lang}.md").read_text(encoding="utf-8")
+            result = invoke("--lang", lang)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(expected.strip())
+            self.assertEqual(result.stdout, expected)
+            templates[lang] = expected
+        self.assertNotEqual(templates["zh"], templates["en"])
+        self.assertEqual(invoke().stdout, templates["zh"])
+        self.assertNotEqual(invoke("--lang", "../en").returncode, 0)
+        self.assertEqual(list(self.folder.iterdir()), [])
 
     def test_fit_uses_no_holdout_pixels(self):
         config = synthetic(self.folder)

@@ -1,6 +1,6 @@
 ![OpenR2S concept illustration of a robot arm and a digital object](docs/images/openr2s.png)
 
-[简体中文](README.md) · **English**　｜　[Quickstart](#quickstart) · [Use your own data](#use-your-own-data) · [Simulation and rendering](#simulation-and-rendering) · [Apache-2.0](LICENSE)
+[简体中文](README.md) · **English**　｜　[Quickstart](#quickstart) · [Use an agent](#use-an-agent) · [Use your own data](#use-your-own-data) · [Simulation and rendering](#simulation-and-rendering) · [Apache-2.0](LICENSE)
 
 # OpenR2S
 
@@ -37,6 +37,24 @@ python -m openr2s verify runs/demo
 | `manifest.json` | File inventory and digests used by `verify` |
 
 Use a fresh output directory for each run. `verify` checks file integrity. Assess the physical model against independent observations.
+
+## Use an agent
+
+Open the repository root in a client that supports Agent Skills. In Codex, invoke the [project skill](.agents/skills/openr2s/SKILL.md) with `$openr2s`. Replace the path in this message with your capture directory.
+
+~~~text
+$openr2s Inspect the recordings in data/captures/ and group them by object and complete interaction.
+Separate measurements from assumptions, choose a testable target, build the model and fit its parameters.
+Save the model, commands and validation records in a fresh run. Wait for model approval before planning a new action.
+~~~
+
+Other clients can read [AGENTS.md](AGENTS.md) and the skill directly, or use the [English task brief](openr2s/prompts/en.md) · [中文任务模板](openr2s/prompts/zh.md). Fill in the drive, prediction target, new action, network permissions and deliverables as needed.
+
+The installed CLI can print the template offline. It reads no user footage and starts no agent.
+
+~~~bash
+python -m openr2s prompt --lang en
+~~~
 
 ## Use your own data
 

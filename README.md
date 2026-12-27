@@ -1,6 +1,6 @@
 ![OpenR2S，机械臂与数字物体概念图](docs/images/openr2s.png)
 
-**简体中文** · [English](README_EN.md)　｜　[快速开始](#快速开始) · [使用自己的数据](#使用自己的数据) · [仿真与渲染](#仿真与渲染) · [Apache-2.0](LICENSE)
+**简体中文** · [English](README_EN.md)　｜　[快速开始](#快速开始) · [使用 Agent](#使用-agent) · [使用自己的数据](#使用自己的数据) · [仿真与渲染](#仿真与渲染) · [Apache-2.0](LICENSE)
 
 # OpenR2S
 
@@ -37,6 +37,24 @@ python -m openr2s verify runs/demo
 | `manifest.json` | 供 `verify` 检查输出是否缺失或发生变化 |
 
 每次运行请使用新的输出目录。`verify` 检查文件完整性，物理模型的适用性需要用独立观测判断。
+
+## 使用 Agent
+
+在仓库根目录打开支持 Agent Skills 的客户端。在 Codex 中可以用 `$openr2s` 调用[项目 Skill](.agents/skills/openr2s/SKILL.md)。首次使用时，可以把下面这段话发给 Agent，将路径换成你的素材目录。
+
+~~~text
+$openr2s 请检查 data/captures/ 下的交互视频，按物体和完整动作分组。
+先说明哪些量可以测量，哪些量需要假设，再选一个可验证的目标完成建模与参数辨识。
+把模型、复现命令和验证记录保存到新的运行目录。模型验收后再规划新动作。
+~~~
+
+其他客户端可以直接读取 [AGENTS.md](AGENTS.md) 和 Skill，或复制[中文任务模板](openr2s/prompts/zh.md) · [English prompt](openr2s/prompts/en.md)。按需填写驱动、预测目标、新动作、联网权限和交付要求。
+
+安装后也可以在终端打印模板。此命令只输出文本，不会启动 Agent、联网或读取你的素材。
+
+~~~bash
+python -m openr2s prompt --lang zh
+~~~
 
 ## 使用自己的数据
 
