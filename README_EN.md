@@ -1,28 +1,16 @@
 ![OpenR2S concept illustration of a robot arm and a digital object](docs/images/openr2s.png)
 
-[简体中文](README.md) · **English**　｜　[Quickstart](#quickstart) · [Use an agent](#use-an-agent) · [Use your own data](#use-your-own-data) · [Simulation and rendering](#simulation-and-rendering) · [Apache-2.0](LICENSE)
+[简体中文](README.md) · **English**　｜　[Quickstart](#quickstart) · [Experiments](#gravity-in-a-tissue-extraction-simulation) · [Your data](#use-your-own-data) · [Use an agent](#use-an-agent) · [Simulation and rendering](#simulation-and-rendering) · [Apache-2.0](LICENSE)
 
 # OpenR2S
 
-[RSI evaluation and replay](docs/review.md) re-scores sealed 3D predictions across solver revisions and checks individual interactions for regressions before explicit selection or rollback.
-
-[Agent experiments](docs/agent-experiments.md) share one registry for algorithms, engines and trusted local extensions. Submit a task graph, compare matched validation rounds and explicitly freeze or roll back a configuration.
-
-[Scene coverage](docs/scenes.md) includes joints, pinch, tetrahedral FEM, coupled impact, rods, cloth, grain piles and shallow waves. Use `python -m openr2s coverage` to inspect scope and runtime gaps.
-
-[Optional simulation engines](docs/engines.md) include Newton, Warp, Taichi, SAPIEN PhysX and USD Physics export. The standalone Isaac Sim entry point awaits runtime validation.
-
-[V7 production rendering and regression checks](docs/fidelity.md) support matched previews and Cycles output, with an optional external V2 pendant FEM adapter. The original film commands retain their behavior.
-
 **Build editable physics models from real interactions, replay recorded motions and design new robot tasks in simulation.**
 
-OpenR2S is a real-to-simulation toolkit for robotic manipulation. Video tracking, geometry construction, physical parameter identification and robot replay are separate modules. Start with a recording or bring your own object model, calibration data or robot trajectory.
+[**Logos Robotics**](https://github.com/Logos-Robotics) · Human Experience In · Open Skills Out
 
-![OpenR2S workflow from video observations and reference lookup to modelling, parameter identification and robot simulation](docs/images/workflow-en.svg)
+We build modular tools for robotics. We separate object models, robot motions and evaluation methods so you can try new grasps and trajectories while keeping the model and the test criteria fixed.
 
-- **Build an object.** Use keyframes, measurements and public references to identify parts and how they connect. Edit the visual mesh, collision shapes and joints independently.
-- **Identify physical parameters.** Fit a model to observable quantities such as displacement, deformation or liquid level. Inspect the drive, fitted parameters and per-frame errors to find where the simulation diverges from the recording.
-- **Try a different action.** Freeze the object parameters, then change the grasp, trajectory or environment. Replay a motion with one or two PiPER arms and check joint limits, speeds and end-effector poses.
+OpenR2S is a Real-to-Sim toolkit for robotic manipulation and one of our first open-source projects. Fit parameters to motion or deformation in one recording, then test the predictions against another. You can also start with an existing object model, calibration data or robot trajectory.
 
 ## Quickstart
 
@@ -47,6 +35,34 @@ python -m openr2s verify runs/demo
 | `manifest.json` | File inventory and digests used by `verify` |
 
 Use a fresh output directory for each run. `verify` checks file integrity. Assess the physical model against independent observations.
+
+## Gravity in a tissue extraction simulation
+
+**How much does gravity change the shape of a tissue as a gripper pulls it out?** In the final simulated frame, the two upper corners sagged an average of **24.63 mm** below the grip point. With gravity off and the same gripper trajectory, the average fell to **1.01 mm**.
+
+[![Final tissue meshes and mean upper-corner sag over time for identical gripper paths with and without gravity](docs/images/openr2s-tissue.png)](docs/reproduction.md#numerical-runs)
+
+[Reproduce the tissue experiment](docs/reproduction.md#numerical-runs) · [Explore four object experiments](docs/reproduction.md#four-object-experiments) · [Select tools by scene](docs/scenes.md)
+
+## From observations to new actions
+
+![OpenR2S workflow from video observations and reference lookup to modelling, parameter identification and robot simulation](docs/images/workflow-en.svg)
+
+- **Build an object.** Use keyframes, measurements and public references to identify parts and how they connect. Edit the visual mesh, collision shapes and joints independently.
+- **Identify physical parameters.** Fit a model to observable quantities such as displacement, deformation or liquid level. Inspect the drive, fitted parameters and per-frame errors to find where the simulation diverges from the recording.
+- **Try a different action.** Freeze the object parameters, then change the grasp, trajectory or environment. Replay a motion with one or two PiPER arms and check joint limits, speeds and end-effector poses.
+
+## Experiment tools and engines
+
+[RSI evaluation and replay](docs/review.md) re-scores sealed 3D predictions across solver revisions and checks individual interactions for regressions before explicit selection or rollback.
+
+[Agent experiments](docs/agent-experiments.md) share one registry for algorithms, engines and trusted local extensions. Submit a task graph, compare matched validation rounds and explicitly freeze or roll back a configuration.
+
+[Scene coverage](docs/scenes.md) includes joints, pinch, tetrahedral FEM, coupled impact, rods, cloth, grain piles and shallow waves. Use `python -m openr2s coverage` to inspect scope and runtime gaps.
+
+[Optional simulation engines](docs/engines.md) include Newton, Warp, Taichi, SAPIEN PhysX and USD Physics export. The standalone Isaac Sim entry point awaits runtime validation.
+
+[V7 production rendering and regression checks](docs/fidelity.md) support matched previews and Cycles output. The original film commands retain their behavior.
 
 ## Use an agent
 
@@ -120,4 +136,4 @@ Contributions to tracking, object modelling and simulation backends are welcome.
 
 ## License
 
-OpenR2S first-party code is licensed under the [Apache License 2.0](LICENSE). Check permissions separately for sample data, images, videos and model assets. Third-party dependencies retain their own licenses.
+OpenR2S first-party code is licensed under the [Apache License 2.0](LICENSE). Check [asset permissions](ASSETS.md) separately for sample data, images, videos and models. Third-party dependencies retain their own licenses.
